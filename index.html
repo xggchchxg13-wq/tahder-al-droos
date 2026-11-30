@@ -554,7 +554,7 @@ li.ed{position:relative}li.ed .mv{position:absolute;left:2.6rem;top:50%;transfor
       <a href="#admin" data-t="users">المستخدمون</a>
       <a href="#admin/vis" data-t="vis">الظهور</a>
       <a href="#admin/act" data-t="act">النشاط</a>
-    </nav><button class="btn-add press" id="aAdd" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>مستخدم جديد</button></div>
+    </nav><button class="btn-add press" id="aAdd" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>مستخدم</button></div>
     <div id="aBody"></div>
   </div>
 </section>
@@ -903,7 +903,7 @@ async function loadUsers(){
   var sum={};(s.data||[]).forEach(function(x){sum[x.user_id]=x});
   USERS=(r.data||[]).map(function(u){u.sum=sum[u.id]||{};return u});
 }
-var ROLE={admin:'أدمن',editor:'محضّر',reader:'محضّر',guest:'جديد'};
+var ROLE={admin:'أدمن',editor:'مستخدم',reader:'مستخدم',guest:'مشارك'};
 async function renderAdmin(tab,arg){
   if(ME.role!=='admin'){location.hash='';return}
   $$('#aTabs a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-t')===tab)});
@@ -943,7 +943,7 @@ function userActions(u){
   }});
 }
 function newUserSheet(){
-  var sc=sheet('<h3>مستخدم جديد</h3><form class="stack" id="nu"><div class="group" style="background:#2C2C2E">'+
+  var sc=sheet('<h3>مستخدم</h3><form class="stack" id="nu"><div class="group" style="background:#2C2C2E">'+
     '<input class="field" name="d" placeholder="الاسم الظاهر (مثلًا أحمد)">'+
     '<input class="field" name="u" required dir="ltr" style="text-align:right" placeholder="اسم المستخدم (مثلًا ahmed)" autocapitalize="none" spellcheck="false">'+
     '<input class="field" name="p" required minlength="8" dir="ltr" style="text-align:right" placeholder="كلمة المرور (٨ حروف على الأقل)"></div>'+
@@ -972,10 +972,10 @@ async function adminVis(body){
   function chips(kind,ref){return '<div class="grants">'+(members.length?members.map(function(u){var on=G.some(function(x){return x.user_id===u.id&&x[kind]===ref});
     return '<label class="chip'+(on?' on':'')+'"><input type="checkbox" data-g="'+kind+'" data-ref="'+esc(ref)+'" data-uid="'+u.id+'"'+(on?' checked':'')+'>'+esc(u.display_name||u.username)+'</label>'}).join(''):'<span style="color:var(--muted);font-size:.9rem">مفيش أعضاء لسه.</span>')+'</div>'}
   function segV(k,ref,opts,cur){return '<div class="seg" data-'+k+'="'+esc(ref)+'">'+opts.map(function(o){return '<label class="'+(o[0]===cur?'on':'')+'"><input type="radio" name="'+k+'-'+esc(ref)+'" value="'+o[0]+'"'+(o[0]===cur?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div>'}
-  var HINT={all:'كل اللي عنده حساب يشوفها، حتى الجديد.',members:'المحضّرين والأدمن بس.',restricted:'بس الناس اللي هتختارهم تحت.'};
+  var HINT={all:'كل اللي عنده حساب يشوفها، حتى المشارك.',members:'المستخدمين والأدمن بس.',restricted:'بس الناس اللي هتختارهم تحت.'};
   body.innerHTML='<p style="color:var(--muted);margin:0 0 1.1rem;line-height:1.7">اختار مين يشوف كل سلسلة. الأدمن بيشوف كل حاجة دايمًا.</p>'+
     SERIES.map(function(s){return '<div class="vis-s" style="--accent:'+accentOf(s)+'"><div class="vis-h"><div class="tile-glyph">'+(s.icon||'')+'</div><b>'+esc(s.name)+'</b>'+
-      segV('sv',s.id,[['all','الكل'],['members','المحضّرين'],['restricted','ناس معينة']],s.visibility)+'</div>'+
+      segV('sv',s.id,[['all','الكل'],['members','المستخدمين'],['restricted','ناس معينة']],s.visibility)+'</div>'+
       '<p class="vis-hint">'+HINT[s.visibility]+'</p>'+(s.visibility==='restricted'?chips('series_id',s.id):'')+
       '<details class="more"><summary>الدروس ('+AR(s.lessons.length)+')</summary><div class="vis-ls">'+s.lessons.map(function(l){return '<div class="vis-l"><span>'+esc(l.title)+'</span>'+
         segV('lv',l.key,[['inherit','زي السلسلة'],['restricted','ناس معينة']],l.visibility==='restricted'?'restricted':'inherit')+
