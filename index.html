@@ -424,6 +424,14 @@ li.ed{position:relative}li.ed .mv{position:absolute;left:2.6rem;top:50%;transfor
 .coll-h{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.1rem .5rem .9rem}.coll-h h3{margin:0;flex:1;font:700 1.45rem/1.3 var(--font-ui);display:flex;align-items:baseline;gap:.6rem}.coll-h h3 small{font:500 .85rem var(--font-ui);color:var(--muted)}
 .coll .grid{padding-bottom:0}
 .tile{position:relative}.tile .smv{position:absolute;left:1rem;top:1rem;border:0;border-radius:.6rem;background:rgba(0,0,0,.45);color:#fff;padding:.4rem .7rem;font:600 .8rem/1 var(--font-ui);cursor:pointer;z-index:3}
+
+.row.grow{cursor:pointer}.gnum{background:var(--card-2)!important;color:var(--accent)}
+.gli>.row .car{flex:none;color:var(--muted);transition:transform .3s var(--spring)}.gli.closed>.row .car{transform:rotate(90deg)}
+.gli>.gsub{margin:0 .6rem .8rem;border-radius:1.1rem;background:rgba(255,255,255,.045);padding:.15rem .3rem}.gli.closed>.gsub{display:none}
+.gsub .list{background:none;box-shadow:none;border-radius:0;margin:0}
+.gempty{margin:.6rem .8rem;color:var(--muted);font-size:.9rem}
+.gb{padding:0 1rem .7rem}
+.lbar{position:absolute;left:2.5rem;top:50%;transform:translateY(-50%);display:flex;gap:.25rem;z-index:2}.lbar button{border:0;border-radius:.55rem;background:var(--card-2);color:var(--ink-2);padding:.4rem .55rem;font:600 .78rem/1 var(--font-ui);cursor:pointer}
 </style>
 </head>
 <body>
@@ -688,6 +696,7 @@ async function loadCatalog(){
 }
 function kidsOf(s,pid){return s.groups.filter(function(g){return (g.parent_id||null)===(pid||null)}).sort(function(x,y){return x.ord-y.ord})}
 function lessonsIn(s,gid){return s.lessons.filter(function(l){var g=l.group_id&&s.groups.some(function(x){return x.id===l.group_id})?l.group_id:null;return g===(gid||null)})}
+function flatOf(s){var out=[];(function walk(pid){kidsOf(s,pid).forEach(function(g){out=out.concat(lessonsIn(s,g.id));walk(g.id)})})(null);return out.concat(lessonsIn(s,null))}
 function countIn(s,g){var n=lessonsIn(s,g.id).length;kidsOf(s,g.id).forEach(function(k){n+=countIn(s,k)});return n}
 function modal(html,bind){var sc=document.createElement('div');sc.className='scrim';sc.innerHTML='<div class="sheet">'+html+'</div>';document.body.appendChild(sc);sc.onclick=function(e){if(e.target===sc)sc.remove()};sc.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(){sc.remove()}});bind&&bind(sc);return sc}
 function askName(title,val){return new Promise(function(res){var sc=modal('<h3>'+esc(title)+'</h3><input class="field" id="mName" maxlength="80" value="'+esc(val||'')+'" placeholder="اسم المجموعة"><div class="row-b"><button class="btn-p" id="mOk">حفظ</button><button class="btn-s" data-x>إلغاء</button></div>',function(sc){var i=sc.querySelector('#mName');setTimeout(function(){i.focus()},50);function ok(){var v=i.value.trim();if(!v)return;sc.remove();res(v)}sc.querySelector('#mOk').onclick=ok;i.onkeydown=function(e){if(e.key==='Enter')ok()}});var _r=sc.remove.bind(sc);new MutationObserver(function(m,o){if(!document.body.contains(sc)){o.disconnect();res(null)}}).observe(document.body,{childList:true})})}
@@ -734,24 +743,24 @@ function vchipsHtml(c){return c?'<div class="vchips"><span class="vchip"><i>✓<
 function renderSeries(s){
   $('#sGlyph').innerHTML=s.icon||'';$('#sKicker').textContent=lessonsWord(s.lessons.length);
   $('#sVer').innerHTML=vchipsHtml(vcounts(s.lessons));$('#sName').textContent=s.name;$('#sBarTitle').textContent=s.name;$('#sDesc').textContent=s.descr||'';
-  var lk=lastKey(s),li=-1;s.lessons.forEach(function(l,i){if(l.key===lk)li=i});
-  var target=s.lessons[li>-1?li:0];
+  var fl=flatOf(s),lk=lastKey(s),li=-1;fl.forEach(function(l,i){if(l.key===lk)li=i});
+  var target=fl[li>-1?li:0];
   $('#sStart').hidden=!target;
   if(target){$('#sStart').innerHTML=(li>-1?'تابع: الدرس '+AR(li+1):'ابدأ من الدرس الأول')+' '+ARROW;$('#sStart').onclick=function(){location.hash='#l/'+target.key}}
   curS=s;var admin=ME.role==='admin',ed=admin&&EDIT[s.id];
-  var eb=$('#sEdit');eb.hidden=!admin;eb.classList.toggle('on',!!ed);eb.textContent=ed?'تم':'تنظيم المجموعات';
-  var last=s.lessons[s.lessons.length-1];
-  function row(l){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(l.idx)+'</span><span class="row-t"><b>'+esc(l.title)+(l.visibility==='restricted'&&admin?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+(l.verified?'موثّق':'لسه ما اتراجعش')+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(l.idx)+' من '+AR(last.idx)+'</small></span>'+chev+'</a>'+(ed?'<button class="mv" data-mv="'+l.key+'">نقل</button>':'')+'</li>'}
-  var CAR='<svg class="car" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-  function grp(g,depth){var ks=kidsOf(s,g.id),ls=lessonsIn(s,g.id),sib=kidsOf(s,g.parent_id);
-    return '<section class="grp'+(OPEN_G[g.id]===false?' closed':'')+'" id="g-'+g.id+'" data-g="'+g.id+'"><div class="grp-h" data-tg="'+g.id+'"><h2>'+esc(g.name)+'<small>'+AR(countIn(s,g))+' درس</small></h2>'+
-      (ed?'<div class="grp-bar">'+(depth<1?'<button data-ag="'+g.id+'">+ فرعية</button>':'')+'<button data-rn="'+g.id+'">تسمية</button>'+(sib[0]!==g?'<button data-up="'+g.id+'">↑</button>':'')+(sib[sib.length-1]!==g?'<button data-dn="'+g.id+'">↓</button>':'')+'<button class="dng" data-dl="'+g.id+'">حذف</button></div>':'')+CAR+'</div>'+
-      (ls.length?'<ol class="list">'+ls.map(row).join('')+'</ol>':(ed&&!ks.length?'<p style="color:var(--muted);margin:.2rem .4rem">مجموعة فاضية. انقل ليها دروس من زرار «نقل».</p>':''))+
-      (ks.length?'<div class="grp-c">'+ks.map(function(k){return grp(k,depth+1)}).join('')+'</div>':'')+'</section>'}
+  var eb=$('#sEdit');eb.hidden=!admin;eb.classList.toggle('on',!!ed);eb.textContent=ed?'تم':'تنظيم';
+  var CAR='<svg class="car" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  var FOLD='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>';
+  function row(l,pos,cnt,list){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(pos)+'</span><span class="row-t"><b>'+esc(l.title)+(l.visibility==='restricted'&&admin?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+(l.verified?'موثّق':'لسه ما اتراجعش')+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(pos)+' من '+AR(cnt)+'</small></span>'+chev+'</a>'+(ed?'<span class="lbar">'+(pos>1?'<button data-lup="'+l.key+'">↑</button>':'')+(pos<cnt?'<button data-ldn="'+l.key+'">↓</button>':'')+'<button data-mv="'+l.key+'">نقل</button></span>':'')+'</li>'}
+  function rows(ls){return ls.map(function(l,i){return row(l,i+1,ls.length,ls)}).join('')}
+  function grp(g,depth){var ks=kidsOf(s,g.id),ls=lessonsIn(s,g.id),sib=kidsOf(s,g.parent_id),n=countIn(s,g);
+    return '<li class="gli'+(OPEN_G[g.id]?'':' closed')+'" id="g-'+g.id+'"><div class="row grow press" data-tg="'+g.id+'" role="button" tabindex="0"><span class="num gnum">'+FOLD+'</span><span class="row-t"><b>'+esc(g.name)+'</b><small>'+AR(n)+' '+(n===1?'درس':'دروس')+'</small></span>'+CAR+'</div>'+
+      (ed?'<div class="grp-bar gb">'+(depth<1?'<button data-ag="'+g.id+'">+ فرعية</button>':'')+'<button data-rn="'+g.id+'">تسمية</button>'+(sib[0]!==g?'<button data-up="'+g.id+'">↑</button>':'')+(sib[sib.length-1]!==g?'<button data-dn="'+g.id+'">↓</button>':'')+'<button class="dng" data-dl="'+g.id+'">حذف</button></div>':'')+
+      '<div class="gsub"><ol class="list sub">'+(ks.length?ks.map(function(k){return grp(k,depth+1)}).join(''):'')+rows(ls)+(!ls.length&&!ks.length?'<li><p class="gempty">'+(ed?'مجموعة فاضية. انقل ليها دروس من زرار «نقل».':'لسه مفيش دروس هنا.')+'</p></li>':'')+'</ol></div></li>'}
   var tops=kidsOf(s,null),rest=lessonsIn(s,null);
-  $('#sGroups').innerHTML=tops.map(function(g){return grp(g,0)}).join('')+(ed?'<button class="addg" data-ag="">+ مجموعة جديدة</button>':'');
-  $('#sOtherH').hidden=!(tops.length&&rest.length);
-  $('#sList').innerHTML=rest.map(row).join('');
+  $('#sGroups').innerHTML=(ed?'<button class="addg" data-ag="" style="margin:0 0 1rem">+ مجموعة جديدة</button>':'');
+  $('#sOtherH').hidden=true;
+  $('#sList').innerHTML=tops.map(function(g){return grp(g,0)}).join('')+rows(rest);
 }
 
 /* ---------- lesson ---------- */
@@ -774,12 +783,12 @@ frame.addEventListener('load',function(){$('#loader').classList.add('hide');send
 var lessonTok=0;
 async function openLesson(l){
   var s=null;SERIES.forEach(function(x){if(x.id===l.series_id)s=x});
-  var i=s.lessons.indexOf(l);
+  var fl=flatOf(s),i=fl.indexOf(l);
   curLesson=l;setAccent(s);
   $('#lTitle').textContent=l.title;setVer(l);$('#lBackT').textContent=s.name;$('#lBack').href='#s/'+s.id;
-  $('#lPos').textContent=AR(s.lessons[i].idx)+' / '+AR(s.lessons[s.lessons.length-1].idx);
-  var p=$('#lPrev'),n=$('#lNext');p.disabled=i<=0;n.disabled=i>=s.lessons.length-1;
-  p.onclick=function(){location.hash='#l/'+s.lessons[i-1].key};n.onclick=function(){location.hash='#l/'+s.lessons[i+1].key};
+  $('#lPos').textContent=AR(i+1)+' / '+AR(fl.length);
+  var p=$('#lPrev'),n=$('#lNext');p.disabled=i<=0;n.disabled=i>=fl.length-1;
+  p.onclick=function(){location.hash='#l/'+fl[i-1].key};n.onclick=function(){location.hash='#l/'+fl[i+1].key};
   document.title=l.title+' · اهدنا';
   try{localStorage.setItem('tadhir-last-'+ME.id+'-'+s.id,l.key)}catch(e){}
   $('#loader').classList.remove('hide');
@@ -1050,6 +1059,9 @@ $('#sEdit').onclick=function(){if(!curS)return;EDIT[curS.id]=!EDIT[curS.id];rend
 $('#series').addEventListener('click',async function(e){
   var t=e.target,sid=curS&&curS.id;if(!sid)return;
   var b;
+  if((b=t.closest('[data-lup],[data-ldn]'))){e.preventDefault();e.stopPropagation();var key=b.dataset.lup||b.dataset.ldn,up=!!b.dataset.lup,l=BYKEY[key];
+    var gk=l.group_id&&curS.groups.some(function(g){return g.id===l.group_id})?l.group_id:null,ls=lessonsIn(curS,gk),i=ls.indexOf(l),j=up?i-1:i+1;if(j<0||j>=ls.length)return;var o=ls[j];
+    var r1=await sb.from('lessons').update({idx:o.idx}).eq('key',l.key);var r2=await sb.from('lessons').update({idx:l.idx}).eq('key',o.key);if(r1.error||r2.error){toast(errMsg(r1.error||r2.error));return}await refreshSeries(sid);return}
   if((b=t.closest('[data-mv]'))){e.preventDefault();e.stopPropagation();var l=BYKEY[b.dataset.mv];
     var so=SERIES.map(function(x){return {id:x.id,label:esc(x.name)+(x.id===sid?' (الحالية)':'')}});
     var sp=await askPick('انقل «'+l.title+'» إلى سلسلة',so,sid);if(!sp)return;
