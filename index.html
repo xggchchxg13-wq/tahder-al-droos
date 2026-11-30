@@ -403,7 +403,7 @@ details.more[open]>summary::after{transform:rotate(135deg)}
 .hero{padding-bottom:2.2rem!important;margin-bottom:1.6rem}.s-hero{padding-bottom:2.2rem!important;margin-bottom:1.4rem}
 .hero .search{background:rgba(0,0,0,.28);border-color:transparent}
 .hero .stat span,.hero .kicker{color:rgba(255,255,255,.85)}
-.tile{background:linear-gradient(150deg,color-mix(in srgb,var(--ad,#42826C) 44%,#000) 0%,color-mix(in srgb,var(--ad,#42826C) 14%,#121213) 58%,#121213 100%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.tile{background:linear-gradient(0deg,color-mix(in srgb,var(--ad,#42826C) 40%,#000) 0%,color-mix(in srgb,var(--ad,#42826C) 12%,#121213) 45%,#121213 85%)!important;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
 .s-hero .vchip,.hero .vchip{background:rgba(0,0,0,.3)}
 
 .btn-g{margin-top:.9rem;border:0;border-radius:980px;padding:.5rem 1.1rem;background:rgba(0,0,0,.3);color:#fff;font:600 .9rem/1 var(--font-ui);cursor:pointer}.btn-g.on{background:#fff;color:#1d4e3e}
@@ -681,7 +681,7 @@ async function loadCatalog(){
   var g=await sb.from('lesson_groups').select('*').order('ord');GROUPS_OK=!g.error;GROUPS=g.error?[]:(g.data||[]);
   var cc=await sb.from('series_collections').select('*').order('ord');COLL_OK=!cc.error;COLLS=cc.error?[]:(cc.data||[]);
   SERIES=a.data||[];LESSONS=b.data||[];BYKEY={};
-  SERIES.forEach(function(s){s.lessons=LESSONS.filter(function(l){return l.series_id===s.id}).sort(function(x,y){return x.idx-y.idx});s.groups=GROUPS.filter(function(x){return x.series_id===s.id})});
+  SERIES.forEach(function(s){if(s.id==='tafsir'){s.color='#6D28D9';s.color_dark='#A78BFA'}s.lessons=LESSONS.filter(function(l){return l.series_id===s.id}).sort(function(x,y){return x.idx-y.idx});s.groups=GROUPS.filter(function(x){return x.series_id===s.id})});
   SERIES=SERIES.filter(function(s){return s.lessons.length||ME.role==='admin'});
   LESSONS.forEach(function(l){BYKEY[l.key]=l});
   renderHome();
