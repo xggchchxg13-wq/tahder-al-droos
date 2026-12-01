@@ -582,6 +582,7 @@ li.ed>.row{padding-left:3.7rem}.gli{position:relative}.gli>.row{padding-left:3.7
   <div class="wrap">
     <div class="ph"><h1>لوحة الإدارة</h1></div>
     <div class="ph-row"><nav class="tabs" id="aTabs">
+      <a href="#admin/verify" data-t="verify">مراجعة الدروس</a>
       <a href="#admin" data-t="users">المستخدمون</a>
       <a href="#admin/vis" data-t="vis">الظهور</a>
       <a href="#admin/act" data-t="act">النشاط</a>
@@ -704,11 +705,11 @@ async function start(){
   $('#boot').hidden=true;
   route();drawCrumbs();
 }
-var COLLS=[],COLL_OK=false,HOME_EDIT=false,GROUPS=[],GROUPS_OK=false,EDIT={},curS=null,OPEN_G={};
+var COLLS=[],COLL_OK=false,HOME_EDIT=false,GROUPS=[],GROUPS_OK=false,EDIT={},curS=null,OPEN_G={},REVIEW_SCHEMA=false;
 async function loadCatalog(){
   var a=await sb.from('series').select('*').order('ord');
-  var b=null,cols=['key,series_id,idx,title,visibility,verified,group_id','key,series_id,idx,title,visibility,verified','key,series_id,idx,title,visibility'];
-  for(var i=0;i<cols.length;i++){b=await sb.from('lessons').select(cols[i]).order('series_id').order('idx');if(!b.error)break}
+  var b=null,cols=['key,series_id,idx,title,visibility,verified,verification_status,verification_note,verification_updated_at,verification_updated_by,group_id','key,series_id,idx,title,visibility,verified,group_id','key,series_id,idx,title,visibility,verified','key,series_id,idx,title,visibility'];
+  for(var i=0;i<cols.length;i++){b=await sb.from('lessons').select(cols[i]).order('series_id').order('idx');if(!b.error)break}REVIEW_SCHEMA=i===0;
   var g=await sb.from('lesson_groups').select('*').order('ord');GROUPS_OK=!g.error;GROUPS=g.error?[]:(g.data||[]);
   var cc=await sb.from('series_collections').select('*').order('ord');COLL_OK=!cc.error;COLLS=cc.error?[]:(cc.data||[]);
   SERIES=a.data||[];LESSONS=b.data||[];BYKEY={};
@@ -732,7 +733,7 @@ function gErr(e){toast(GROUPS_OK?errMsg(e):'شغّل ملف update4.sql في Sup
 function renderHome(){
   var total=SERIES.reduce(function(a,s){return a+s.lessons.length},0);
   $('#hello').textContent='أهلًا '+(ME.display_name||ME.username);
-  $('#stats').innerHTML='<div class="stat"><b>'+AR(SERIES.length)+'</b><span>سلاسل</span></div><div class="stat"><b>'+AR(total)+'</b><span>درسًا</span></div>'+(function(){var all=[];SERIES.forEach(function(x){all=all.concat(x.lessons)});var c=vcounts(all);return c?'<div class="stat"><b>'+AR(c.v)+'</b><span>موثّق</span></div><div class="stat"><b>'+AR(c.n)+'</b><span>لسه</span></div>':''})();
+  $('#stats').innerHTML='<div class="stat"><b>'+AR(SERIES.length)+'</b><span>سلاسل</span></div><div class="stat"><b>'+AR(total)+'</b><span>درسًا</span></div>'+(function(){var all=[];SERIES.forEach(function(x){all=all.concat(x.lessons)});var c=vcounts(all);return c?'<div class="stat"><b>'+AR(c.v)+'</b><span>موثّق</span></div><div class="stat"><b>'+AR(c.n)+'</b><span>غير موثّق</span></div>':''})();
   $('#seriesCount').textContent=AR(SERIES.length)+' سلاسل';
   if(!SERIES.length){$('#grid').innerHTML='<div class="empty-s" style="grid-column:1/-1"><div class="ic">'+IC.book+'</div><b>لسه مفيش دروس متاحة ليك</b><p>حسابك جديد. كلّم المسؤول علشان يفتحلك السلاسل.</p></div>';return}
   var ed=ME.role==='admin';
@@ -761,8 +762,10 @@ $('#q').addEventListener('input',function(e){
 
 /* ---------- series ---------- */
 function lastKey(s){try{return localStorage.getItem('tadhir-last-'+ME.id+'-'+s.id)}catch(e){return null}}
-function vcounts(list){if(!ME||ME.role!=='admin')return null;var v=0,n=0,ok=false;list.forEach(function(l){if(l.verified!==undefined)ok=true;if(l.verified)v++;else n++});return ok?{v:v,n:n}:null}
-function vchipsHtml(c){return c?'<div class="vchips"><span class="vchip"><i>✓</i>'+AR(c.v)+' موثّق</span><span class="vchip no"><i>•</i>'+AR(c.n)+' لسه</span></div>':''}
+function reviewStatus(l){return l.verification_status||((l.verified===true)?'verified':'unverified')}
+function vstatusLabel(s){return ({verified:'موثّق',unverified:'غير موثّق',reverify:'يحتاج إعادة مراجعة',attention:'يحتاج انتباه'})[s]||'غير موثّق'}
+function vcounts(list){var v=0,ok=false;list.forEach(function(l){if(l.verified!==undefined||l.verification_status!==undefined)ok=true;if(reviewStatus(l)==='verified')v++});return ok?{v:v,n:list.length-v,total:list.length}:null}
+function vchipsHtml(c){if(!c)return '';var label=c.total>0&&c.v===c.total?'موثّق':c.v===0?'غير موثّق':'موثّق '+AR(c.v)+' من '+AR(c.total);return '<div class="vchips"><span class="vchip '+(c.v===c.total&&c.total?'yes':c.v===0?'no':'partial')+'">'+(c.v===c.total&&c.total?'<i>✓</i>':'')+label+'</span></div>'}
 function renderSeries(s){
   $('#sGlyph').innerHTML=s.icon||'';$('#sKicker').textContent=lessonsWord(s.lessons.length);
   $('#sVer').innerHTML=vchipsHtml(vcounts(s.lessons));$('#sName').textContent=s.name;$('#sBarTitle').textContent=s.name;$('#sDesc').textContent=s.descr||'';
@@ -774,7 +777,7 @@ function renderSeries(s){
   var eb=$('#sEdit');eb.hidden=true;eb.classList.toggle('on',!!ed);eb.textContent=ed?'تم':'تنظيم';
   var CAR='<svg class="car" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   var FOLD='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>';
-  function row(l,pos,cnt,list){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(pos)+'</span><span class="row-t"><b>'+esc(l.title)+(l.visibility==='restricted'&&admin?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+(l.verified?'موثّق':'لسه ما اتراجعش')+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(pos)+' من '+AR(cnt)+'</small></span>'+chev+'</a>'+(ed?'<span class="lbar">'+(pos>1?'<button data-lup="'+l.key+'">↑</button>':'')+(pos<cnt?'<button data-ldn="'+l.key+'">↓</button>':'')+'<button data-mv="'+l.key+'">نقل</button></span>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'</li>'}
+  function row(l,pos,cnt,list){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(pos)+'</span><span class="row-t"><b>'+esc(l.title)+(l.visibility==='restricted'&&admin?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+vstatusLabel(reviewStatus(l))+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(pos)+' من '+AR(cnt)+'</small></span>'+chev+'</a>'+(ed?'<span class="lbar">'+(pos>1?'<button data-lup="'+l.key+'">↑</button>':'')+(pos<cnt?'<button data-ldn="'+l.key+'">↓</button>':'')+'<button data-mv="'+l.key+'">نقل</button></span>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'</li>'}
   function rows(ls){return ls.map(function(l,i){return row(l,i+1,ls.length,ls)}).join('')}
   function grp(g,depth){var ks=kidsOf(s,g.id),ls=lessonsIn(s,g.id),sib=kidsOf(s,g.parent_id),n=countIn(s,g);
     return '<li class="gli'+(OPEN_G[g.id]?'':' closed')+'" id="g-'+g.id+'"><div class="row grow press" data-tg="'+g.id+'" role="button" tabindex="0"><span class="num gnum">'+FOLD+'</span><span class="row-t"><b>'+esc(g.name)+'</b><small>'+AR(n)+' '+(n===1?'درس':'دروس')+'</small></span>'+CAR+'</div>'+
@@ -836,17 +839,18 @@ function setVer(l){
   lessonSide();
   var b=$('#lVer');if(!b)return;
   b.hidden=!(ME&&ME.role==='admin');
-  b.querySelector('.vtxt').textContent=l.verified?'موثّق':'توثيق';
-  b.classList.toggle('ver-on',!!l.verified);
-  b.title=l.verified?'موثّق — اضغط لإلغاء التوثيق':'لسه ما اتوثّقش — اضغط للتوثيق';
+  b.querySelector('.vtxt').textContent=reviewStatus(l)==='verified'?'موثّق':vstatusLabel(reviewStatus(l));
+  b.classList.toggle('ver-on',reviewStatus(l)==='verified');
+  b.title=reviewStatus(l)==='verified'?'موثّق — اضغط لإلغاء التوثيق':'غير موثّق — اضغط للتوثيق';
 }
 $('#lVer').onclick=async function(){
   var l=curLesson;if(!l||ME.role!=='admin')return;
   if(l.verified===undefined){toast('شغّل ملف update2.sql في Supabase الأول علشان التوثيق يشتغل.');return}
   var v=!l.verified;
-  var r=await sb.from('lessons').update({verified:v}).eq('key',l.key);
+  var patch={verified:v};if(REVIEW_SCHEMA){patch.verification_status=v?'verified':'unverified';patch.verification_updated_at=new Date().toISOString();patch.verification_updated_by=ME.id}
+  var r=await sb.from('lessons').update(patch).eq('key',l.key);
   if(r.error){toast(errMsg(r.error));return}
-  l.verified=v;setVer(l);toast(v?'اتعلّم كموثّق ✓':'اتشال التوثيق.');
+  l.verified=v;if(REVIEW_SCHEMA){l.verification_status=v?'verified':'unverified';l.verification_updated_at=new Date().toISOString();l.verification_updated_by=ME.id}setVer(l);renderHome();toast(v?'اتعلّم كموثّق ✓':'اتشال التوثيق.');
 };
 function closeLesson(){lessonTok++;curLesson=null;frame.removeAttribute('srcdoc');finishActivity()}
 function sendAnns(open){
@@ -946,7 +950,28 @@ async function renderAdmin(tab,arg){
   $('#aAdd').hidden=true;$('#aAdd').onclick=newUserSheet;
   var body=$('#aBody');body.innerHTML='<div class="empty">جارٍ التحميل…</div>';
   await loadUsers();
-  if(tab==='users')adminUsers(body);else if(tab==='vis')adminVis(body);else adminAct(body,arg);
+  if(tab==='users')adminUsers(body);else if(tab==='vis')adminVis(body);else if(tab==='verify')await adminVerification(body);else adminAct(body,arg);
+}
+async function adminVerification(body){
+  var statuses=['unverified','verified','reverify','attention'];
+  var hasFields=REVIEW_SCHEMA;
+  function statusOptions(current){return statuses.map(function(s){return '<option value="'+s+'"'+(current===s?' selected':'')+'>'+vstatusLabel(s)+'</option>'}).join('')}
+  body.innerHTML='<section class="review-head"><div><h2>مراجعة وتوثيق الدروس</h2><p>افتح الدرس لمراجعته، ثم حدّث حالته. اكتب ملاحظة توضح المشكلة أو ما يحتاجه المراجع التالي.</p></div></section>'+
+    (!hasFields?'<div class="review-setup"><b>تحتاج خطوة إعداد واحدة</b><p>شغّل ملف <code>verification-workflow.sql</code> مرة واحدة في SQL Editor داخل Supabase لتفعيل حالات المراجعة والملاحظات.</p></div>':'')+
+    '<div class="review-guide"><b>إرشاد سريع</b><span><strong>غير موثّق:</strong> لم تكتمل مراجعته بعد.</span><span><strong>موثّق:</strong> تمت مراجعته وهو سليم.</span><span><strong>إعادة مراجعة:</strong> تحقق منه مجددًا بعد تعديل المحتوى أو مرور وقت.</span><span><strong>يحتاج انتباه:</strong> توجد مشكلة؛ اكتب تفاصيلها والتوجيه المناسب في الملاحظة.</span></div>'+
+    '<div class="review-counts" id="reviewCounts"></div><div class="review-filters"><label>الحالة<select class="field" id="reviewStatus"><option value="all">كل الحالات</option>'+statuses.map(function(s){return '<option value="'+s+'">'+vstatusLabel(s)+'</option>'}).join('')+'</select></label><label>السلسلة<select class="field" id="reviewSeries"><option value="all">كل السلاسل</option>'+SERIES.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>'}).join('')+'</select></label><label class="review-search">بحث<input class="field" id="reviewQuery" type="search" placeholder="اسم الدرس أو السلسلة"></label></div><div class="review-list" id="reviewList"></div>';
+  var counts=$('#reviewCounts',body);
+  counts.innerHTML=statuses.map(function(st){var n=LESSONS.filter(function(l){return reviewStatus(l)===st}).length;return '<button type="button" class="review-count" data-rfilter="'+st+'"><b>'+AR(n)+'</b><span>'+vstatusLabel(st)+'</span></button>'}).join('');
+  function draw(){
+    var st=$('#reviewStatus',body).value,sid=$('#reviewSeries',body).value,q=norm($('#reviewQuery',body).value.trim());
+    var list=LESSONS.filter(function(l){var s=SERIES.filter(function(x){return x.id===l.series_id})[0];return (st==='all'||reviewStatus(l)===st)&&(sid==='all'||l.series_id===sid)&&(!q||norm(l.title||'').indexOf(q)>-1||norm(s?s.name:'').indexOf(q)>-1)});
+    $('#reviewList',body).innerHTML=list.length?list.map(function(l){var s=SERIES.filter(function(x){return x.id===l.series_id})[0];var current=reviewStatus(l);return '<article class="review-card" data-review="'+esc(l.key)+'"><div class="review-main"><a class="review-open" href="#l/'+encodeURIComponent(l.key)+'"><span class="review-title">'+esc(l.title)+'</span><span class="review-series">'+esc(s?s.name:'')+' · درس '+AR(l.idx||'')+'</span></a><label class="review-state">حالة المراجعة<select class="field" data-vstatus="'+esc(l.key)+'"'+(hasFields?'':' disabled')+'>'+statusOptions(current)+'</select></label></div><label class="review-note">ملاحظة للمراجعين<textarea class="field" data-vnote="'+esc(l.key)+'" rows="2" placeholder="اكتب سبب إعادة المراجعة أو وصف المشكلة والتوجيه…"'+(hasFields?'':' disabled')+'>'+esc(l.verification_note||'')+'</textarea></label><div class="review-foot"><small>'+(l.verification_updated_at?'آخر تحديث '+when(l.verification_updated_at):'لم تُسجل مراجعة بعد')+'</small><button type="button" class="btn-s" data-vsave="'+esc(l.key)+'"'+(hasFields?'':' disabled')+'>حفظ الملاحظة</button></div></article>'}).join(''):'<div class="empty">لا توجد دروس مطابقة لهذه التصفية.</div>';
+    $$('[data-vstatus]',body).forEach(function(sel){sel.onchange=async function(){var lesson=BYKEY[sel.dataset.vstatus];if(!lesson)return;sel.disabled=true;var value=sel.value,r=await sb.from('lessons').update({verification_status:value,verified:value==='verified',verification_updated_at:new Date().toISOString(),verification_updated_by:ME.id}).eq('key',lesson.key);sel.disabled=false;if(r.error){toast(errMsg(r.error));sel.value=reviewStatus(lesson);return}lesson.verification_status=value;lesson.verified=value==='verified';lesson.verification_updated_at=new Date().toISOString();lesson.verification_updated_by=ME.id;renderHome();draw();toast('تم تحديث حالة المراجعة.')}});
+    $$('[data-vsave]',body).forEach(function(btn){btn.onclick=async function(){var lesson=BYKEY[btn.dataset.vsave],input=$('[data-vnote="'+CSS.escape(btn.dataset.vsave)+'"]',body);if(!lesson||!input)return;btn.disabled=true;var stamp=new Date().toISOString(),note=input.value.trim()||null,r=await sb.from('lessons').update({verification_note:note,verification_updated_at:stamp,verification_updated_by:ME.id}).eq('key',lesson.key);btn.disabled=false;if(r.error){toast(errMsg(r.error));return}lesson.verification_note=note;lesson.verification_updated_at=stamp;lesson.verification_updated_by=ME.id;draw();toast('تم حفظ الملاحظة.')}});
+  }
+  ['reviewStatus','reviewSeries','reviewQuery'].forEach(function(id){$('#'+id,body).addEventListener(id==='reviewQuery'?'input':'change',draw)});
+  $$('[data-rfilter]',counts).forEach(function(btn){btn.onclick=function(){$('#reviewStatus',body).value=btn.dataset.rfilter;draw()}});
+  draw();
 }
 function roleSeg(u){return '<div class="seg" role="radiogroup" aria-label="الصلاحية">'+['guest','reader','admin'].map(function(r){var on=u.role===r||(r==='reader'&&u.role==='editor');
   return '<label class="'+(on?'on':'')+'"><input type="radio" name="r-'+u.id+'" value="'+r+'"'+(on?' checked':'')+'>'+ROLE[r]+'</label>'}).join('')+'</div>'}
@@ -1062,7 +1087,7 @@ function route(){
   if((m=h.match(/^s\/([^\/]+)(?:\/(.+))?$/))){var s=SERIES.filter(function(x){return x.id===m[1]})[0];if(s){setAccent(s);if(m[2])OPEN_G[m[2]]=true;renderSeries(s);show('series',1);document.title=s.name+' · اهدنا';scrollTo(0,0);if(m[2])setTimeout(function(){var e=document.getElementById('g-'+m[2]);if(e)scrollTo({top:e.getBoundingClientRect().top+scrollY-90,behavior:'smooth'})},120);return}}
   setAccent(null);
   if(h==='notes'){show('notes',1);document.title='ملاحظاتي · اهدنا';renderNotes();scrollTo(0,0);return}
-  if((m=h.match(/^admin(?:\/(vis|act))?(?:\/(.+))?$/))&&ME.role==='admin'){show('admin',1);document.title='لوحة الإدارة · اهدنا';renderAdmin(m[1]||'users',m[2]);return}
+  if((m=h.match(/^admin(?:\/(verify|vis|act))?(?:\/(.+))?$/))&&ME.role==='admin'){show('admin',1);document.title='لوحة الإدارة · اهدنا';renderAdmin(m[1]||'users',m[2]);return}
   show('home',0);document.title='اهدنا';
 }
 function cErr(e){toast(COLL_OK?errMsg(e):'شغّل ملف update5.sql في Supabase الأول علشان مجموعات السلاسل تشتغل.')}
@@ -1203,7 +1228,7 @@ function lessonSide(){
   var flat=flatOf(s),pos=flat.indexOf(l)+1,n=flat.length;
   var side=hero.querySelector('.hero-side');
   if(!side){side=d.createElement('aside');side.className='hero-side';hero.insertBefore(side,hero.firstChild);hero.classList.add('split')}
-  var state=(ME.role==='admin'&&l.verified!==undefined)?'<p class="hs-state '+(l.verified?'yes':'no')+'"><i>'+(l.verified?'✓':'•')+'</i>'+(l.verified?'الدرس ده موثّق':'الدرس ده لسه ما اتوثّقش')+'</p>':'';
+  var vs=reviewStatus(l),state=(ME.role==='admin'&&l.verified!==undefined)?'<p class="hs-state '+(vs==='verified'?'yes':'no')+'"><i>'+(vs==='verified'?'✓':'•')+'</i>'+vstatusLabel(vs)+'</p>':'';
   side.innerHTML='<div class="hs-head"><span class="hs-icon">'+(s.icon||'')+'</span><div><b class="hs-name">'+esc(s.name)+'</b><small>'+(n===1?'درس واحد':n===2?'درسين':AR(n)+(n<=10?' دروس':' درسًا'))+'</small></div></div>'+
     '<div class="hs-pos"><p>الدرس <strong>'+AR(pos)+'</strong> من '+AR(n)+'</p></div>'+state;
 }
@@ -1297,6 +1322,29 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 #lesson{background:#04100C!important}
 #lesson .bar{background:#071813!important;border-bottom:1px solid rgba(255,255,255,.1)}
 .gli,.gli>.gsub{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.review-head h2{margin:0;font:700 1.35rem/1.4 var(--font-ui)}
+.review-head p,.review-guide{color:var(--muted)}
+.review-head p{margin:.35rem 0 1rem;line-height:1.7}
+.review-guide,.review-setup{display:grid;gap:.35rem;padding:.9rem 1rem;border-radius:1rem;background:var(--tile);margin-bottom:1rem;font-size:.9rem;line-height:1.65}
+.review-guide>b,.review-setup>b{color:var(--ink)}
+.review-guide strong{color:var(--ink-2)}
+.review-setup{border:1px solid rgba(255,159,10,.32);background:rgba(255,159,10,.09);color:var(--ink-2)}
+.review-setup p{margin:0}.review-setup code{color:var(--ink);direction:ltr;unicode-bidi:embed}
+.review-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:1rem 0}
+.review-count{display:grid;justify-items:start;gap:.2rem;padding:.7rem .85rem;border:1px solid var(--hair);border-radius:.9rem;background:var(--tile);color:var(--muted);text-align:right;cursor:pointer}
+.review-count b{font-size:1.35rem;color:var(--ink)}.review-count:hover{border-color:#5BB598}
+.review-filters{display:grid;grid-template-columns:1fr 1fr 2fr;gap:.65rem;margin:1.1rem 0}
+.review-filters label,.review-state,.review-note{display:grid;gap:.3rem;font-size:.84rem;color:var(--muted)}
+.review-filters .field,.review-card .field{min-width:0;font-size:.92rem}
+.review-list{display:grid;gap:.7rem;padding-bottom:3rem}
+.review-card{padding:1rem;background:var(--tile);border:1px solid var(--hair);border-radius:1rem}
+.review-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(11rem,.65fr);gap:1rem;align-items:center}
+.review-open{display:grid;gap:.2rem;min-width:0}.review-title{font-weight:650;color:var(--ink)}.review-open:hover .review-title{color:#A8E6CF}
+.review-series,.review-foot small{color:var(--muted);font-size:.82rem}
+.review-note{margin-top:.75rem}.review-note textarea{resize:vertical;line-height:1.6}
+.review-foot{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-top:.55rem}
+.review-card [disabled]{opacity:.55}
+@media(max-width:640px){.review-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.review-filters,.review-main{grid-template-columns:1fr}.review-main{gap:.6rem}.review-foot{align-items:flex-start;flex-direction:column}}
 </style>
 </body>
 </html>
