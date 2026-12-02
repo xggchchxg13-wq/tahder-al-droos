@@ -1213,6 +1213,8 @@ function drawCrumbs(){
   host.insertBefore(nav,host.querySelector('.bar').nextSibling);
   ol.addEventListener('scroll',function(){closeCrumbMenu()});
   ol.scrollLeft=-ol.scrollWidth;
+  requestAnimationFrame(function(){ol.scrollLeft=-ol.scrollWidth});
+  setTimeout(function(){ol.scrollLeft=-ol.scrollWidth},350);
 }
 window.addEventListener('hashchange',drawCrumbs);
 window.addEventListener('resize',function(){closeCrumbMenu()});
@@ -1301,18 +1303,22 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 #series .s-hero{max-width:46rem;margin-inline:auto!important}}/* breadcrumb bar (replaces the one-step back button) */
 #lBack,#series .bar .back,#series .bar-title,#lesson .l-title b{display:none!important}
 #lesson .l-title{flex:1}
-.crumbs{background:rgba(7,24,19,.92);border-bottom:1px solid rgba(255,255,255,.1)}
-#series .crumbs{position:sticky;top:calc(3.25rem + env(safe-area-inset-top,0px));z-index:19;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-#lesson .crumbs{flex:none}
-.crumbs ol{list-style:none;margin:0 auto;padding:.4rem 1rem;max-width:68rem;display:flex;align-items:center;overflow-x:auto;scrollbar-width:none}
+/* one glass capsule that holds the whole path, same material as the cards */
+#series .bar,#lesson .bar{border-bottom:0!important;box-shadow:none!important}
+.crumbs{padding:.15rem 1.25rem .6rem;border-bottom:1px solid rgba(255,255,255,.08)}
+#series .crumbs{position:sticky;top:calc(3.25rem + env(safe-area-inset-top,0px));z-index:19;background:rgba(4,16,12,.55);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
+#lesson .crumbs{flex:none;background:#071813}
+.crumbs ol{list-style:none;display:flex;align-items:center;width:max-content;max-width:min(100%,46rem);margin:0 auto;padding:.22rem;overflow-x:auto;scrollbar-width:none;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(160deg,rgba(255,255,255,.095),rgba(255,255,255,.035));box-shadow:inset 0 1px 0 rgba(255,255,255,.13)}
+.crumbs ol::-webkit-scrollbar{display:none}
 .crumbs li{display:flex;align-items:center;flex:none}
-.crumbs li+li::before{content:"";width:.42rem;height:.42rem;margin-inline:.4rem;border-left:2px solid rgba(255,255,255,.4);border-bottom:2px solid rgba(255,255,255,.4);transform:rotate(45deg)}
-.crumb{display:flex;align-items:stretch;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
-.crumb a{display:flex;align-items:center;min-height:40px;padding:0 .8rem;font-size:.86rem;color:rgba(255,255,255,.84);white-space:nowrap;max-width:13rem;overflow:hidden}
-.crumb a:only-child{padding-inline:.9rem}
-.crumb button{display:grid;place-items:center;width:36px;border:0;border-right:1px solid rgba(255,255,255,.12);background:none;color:#A8E6CF;cursor:pointer;border-radius:99px 0 0 99px}
-.crumb button:hover,.crumb button[aria-expanded="true"],.crumb a:hover{background:rgba(168,230,207,.14)}
-.crumb.last{border-color:rgba(168,230,207,.55);background:rgba(91,181,152,.2)}
+.crumbs li+li::before{content:"";width:.34rem;height:.34rem;margin-inline:.28rem;border-left:1.5px solid rgba(255,255,255,.32);border-bottom:1.5px solid rgba(255,255,255,.32);transform:rotate(45deg)}
+.crumb{display:flex;align-items:stretch;border-radius:99px;transition:background-color .15s}
+.crumb:hover{background:rgba(255,255,255,.07)}
+.crumb a{display:block;line-height:38px;min-height:38px;text-overflow:ellipsis;padding:0 .75rem;font-size:.88rem;font-weight:500;color:rgba(255,255,255,.68);white-space:nowrap;max-width:14rem;overflow:hidden;border-radius:99px}
+.crumb a:hover{color:#fff}
+.crumb button{display:grid;place-items:center;width:30px;margin-inline-start:-.55rem;border:0;padding:0;background:none;color:rgba(168,230,207,.75);cursor:pointer;border-radius:99px}
+.crumb button:hover,.crumb button[aria-expanded="true"]{background:rgba(168,230,207,.16);color:#fff}
+.crumb.last{background:rgba(91,181,152,.24);box-shadow:inset 0 0 0 1px rgba(168,230,207,.3)}
 .crumb.last a{color:#fff;font-weight:700}
 .crumb a,.crumb button{outline-offset:-2px}
 .crumb-menu{position:fixed;z-index:200;width:min(19rem,calc(100% - 16px));overflow:auto;padding:.35rem;border-radius:1rem;background:rgba(12,32,25,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 50px -16px #000}
@@ -1325,6 +1331,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 /* a little taller series cards */
 #home .tile{min-height:15.5rem!important;padding-top:1.35rem!important;padding-bottom:1.2rem!important}
 #home .tile>.dots{top:1.2rem!important}
+/* phones: tighter so the usual three levels fit without scrolling */
+@media(max-width:600px){.crumbs{padding-inline:.75rem}.crumb a{font-size:.8rem;padding:0 .55rem}.crumb button{width:26px;margin-inline-start:-.5rem}.crumbs li+li::before{margin-inline:.12rem;width:.3rem;height:.3rem}}
 .review-head h2{margin:0;font:700 1.35rem/1.4 var(--font-ui)}
 .review-head p,.review-guide{color:var(--muted)}
 .review-head p{margin:.35rem 0 1rem;line-height:1.7}
