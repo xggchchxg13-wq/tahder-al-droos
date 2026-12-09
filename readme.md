@@ -17,6 +17,8 @@ Before using these statuses and reviewer notes, run [`verification-workflow.sql`
 
 The home page shows each series as verified, unverified, or with its verified lesson count. The single-file `index.html` remains the app entry point for local use.
 
+Admins can create a complete series from the home page with a name, description, icon, and color. The new series receives its own URL and can be selected as a destination when moving lessons. Before using this feature, run [`series-creation.sql`](series-creation.sql) once in the Supabase SQL Editor. It grants insert access only to active admins and requires row-level security to already be enabled on `public.series`.
+
 ## User feedback and revision requests
 
 Signed-in users can send feedback about content errors, loading or display problems, usability, or other issues. Users with the `reader` permission (and higher roles) can also flag a lesson that needs revising; `guest` accounts cannot use that lesson action. Moderators (`editor`) and admins can review submissions in the **البلاغات والملاحظات** area of the admin portal and update their status. Editors are limited to that area.
