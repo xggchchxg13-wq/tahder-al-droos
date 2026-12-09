@@ -16,3 +16,9 @@ Review statuses are:
 Before using these statuses and reviewer notes, run [`verification-workflow.sql`](verification-workflow.sql) once in the Supabase SQL Editor. The migration adds the review fields to `public.lessons` and carries forward lessons already marked verified. Admins need the existing permission to update lesson verification data.
 
 The home page shows each series as verified, unverified, or with its verified lesson count. The single-file `index.html` remains the app entry point for local use.
+
+## User feedback and revision requests
+
+Signed-in users can send feedback about content errors, loading or display problems, usability, or other issues. Users with the `reader` permission (and higher roles) can also flag a lesson that needs revising; `guest` accounts cannot use that lesson action. Moderators (`editor`) and admins can review submissions in the **البلاغات والملاحظات** area of the admin portal and update their status. Editors are limited to that area.
+
+Before enabling these features, run [`feedback-and-revision.sql`](feedback-and-revision.sql) once in the Supabase SQL Editor. It creates the submission tables and access rules. The app still opens directly from `index.html` without a local server; submitting or reviewing records requires the configured Supabase project.

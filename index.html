@@ -516,7 +516,6 @@ li.ed>.row{padding-left:3.7rem}.gli{position:relative}.gli>.row{padding-left:3.7
       <div class="grid" id="grid"></div>
     </div>
   </div>
-  <footer>الدروس</footer>
 </section>
 
 <!-- SERIES -->
@@ -549,7 +548,9 @@ li.ed>.row{padding-left:3.7rem}.gli{position:relative}.gli>.row{padding-left:3.7
     <a class="back press" id="lBack" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><span id="lBackT"></span></a>
     <div class="l-title"><b id="lTitle"></b></div>
     <span class="pos" id="lPos"></span>
+    <button class="btn-s revision-flag" id="lRevision" hidden aria-pressed="false" title="أبلغ أن الدرس يحتاج إلى مراجعة">⚑ <span>مراجعة</span></button>
     <button class="icon-btn press" id="lVer" hidden aria-label="تعليم الدرس كموثّق" title="موثّق؟"><span class="vtxt">توثيق</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg></button>
+    <button class="icon-btn press" id="lFeedback" aria-label="إرسال ملاحظة" title="إرسال ملاحظة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></button>
     <button class="icon-btn press" id="lTip" aria-label="التظليل والتعليقات" title="التظليل والتعليقات"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h3l6-6"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
     <div class="nav-btns">
       <button class="icon-btn press" id="lPrev" aria-label="الدرس السابق"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -586,6 +587,7 @@ li.ed>.row{padding-left:3.7rem}.gli{position:relative}.gli>.row{padding-left:3.7
     <div class="ph"><h1>لوحة الإدارة</h1></div>
     <div class="ph-row"><nav class="tabs" id="aTabs">
       <a href="#admin/verify" data-t="verify">مراجعة الدروس</a>
+      <a href="#admin/feedback" data-t="feedback">البلاغات والملاحظات</a>
       <a href="#admin" data-t="users">المستخدمون</a>
       <a href="#admin/vis" data-t="vis">الظهور</a>
       <a href="#admin/act" data-t="act">النشاط</a>
@@ -621,9 +623,11 @@ function toast(t){var e=document.createElement('div');e.className='toast';e.text
 var chev='<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>';
 var ARROW=chev.replace('class="chev" ','');
 document.getElementById('lTip').onclick=function(){tipSheet()};
+document.getElementById('lFeedback').onclick=function(){feedbackSheet(curLesson)};
 var IC={
  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>',
  notes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h5"/></svg>',
+ feedback:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>',
  admin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>',
  install:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>',
  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg>',
@@ -642,11 +646,22 @@ function initial(u){var n=(u.display_name||u.username||'?').trim();return esc(n.
 function sheet(html,opts){var sc=document.createElement('div');sc.className='scrim';sc.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';document.body.appendChild(sc);
   function close(){sc.remove();document.removeEventListener('keydown',k)}function k(e){if(e.key==='Escape')close()}document.addEventListener('keydown',k);
   sc.addEventListener('click',function(e){if(e.target===sc||e.target.closest('[data-close]'))close()});sc.close=close;return sc}
+function feedbackSheet(lesson){
+  if(!ME)return;
+  var l=lesson||null,s=l&&SERIES.filter(function(x){return x.id===l.series_id})[0];
+  var context=l?'<div class="feedback-context">بخصوص: <b>'+esc(l.title)+'</b>'+(s?' · '+esc(s.name):'')+'</div>':'';
+  var sc=sheet('<h3>إرسال ملاحظة أو مشكلة</h3><p class="feedback-intro">بلّغ عن خطأ في المحتوى، مشكلة في التحميل، أو اقتراح لتحسين الاستخدام.</p>'+context+
+    '<form id="feedbackForm" class="feedback-form"><label>نوع الملاحظة<select class="field" name="category"><option value="content">خطأ أو تصحيح في المحتوى</option><option value="loading">مشكلة في التحميل أو العرض</option><option value="usability">اقتراح لتحسين الاستخدام</option><option value="other">ملاحظة أخرى</option></select></label><label>عنوان مختصر <small>(اختياري)</small><input class="field" name="subject" maxlength="140" placeholder="مثلًا: رابط لا يعمل"></label><label>التفاصيل<textarea class="field" name="message" rows="5" minlength="4" maxlength="4000" required placeholder="اكتب ما حدث أو ما تقترح تغييره…"></textarea></label><div class="err" id="feedbackError"></div><div class="row-b"><button class="btn-p" type="submit">إرسال</button><button class="btn-s" type="button" data-close>إلغاء</button></div></form>');
+  $('#feedbackForm',sc).onsubmit=async function(e){e.preventDefault();var f=e.target,b=f.querySelector('[type=submit]'),msg=f.message.value.trim();if(msg.length<4){$('#feedbackError',sc).textContent='اكتب تفاصيل أكتر شوية.';return}b.disabled=true;$('#feedbackError',sc).textContent='';
+    var r=await sb.from('feedback_submissions').insert({user_id:ME.id,lesson_key:l?l.key:null,category:f.category.value,subject:f.subject.value.trim()||null,message:msg,author_label:ME.display_name||ME.username,username:ME.username});
+    b.disabled=false;if(r.error){$('#feedbackError',sc).textContent=/relation .* does not exist|schema cache/i.test(r.error.message||'')?'شغّل ملف feedback-and-revision.sql في Supabase الأول.':errMsg(r.error);return}sc.close();toast('وصلتنا ملاحظتك، شكرًا لك.')};
+  setTimeout(function(){var f=$('#feedbackForm [name=message]',sc);if(f)f.focus()},50);
+}
 var LOCK='<span class="lock" title="مقيّد">●</span>';
 function errMsg(e){var m=(e&&e.message)||'';if(/not allowed/.test(m))return 'مش مسموح.';if(/too short/.test(m))return 'كلمة المرور لازم ٨ حروف على الأقل.';if(/bad username/.test(m))return 'اسم المستخدم: حروف إنجليزي وأرقام من ٣ لـ ٣٠ حرف.';if(/duplicate|unique/.test(m))return 'اسم المستخدم ده موجود قبل كده.';return 'حصل خطأ: '+m}
 
 /* ---------- state ---------- */
-var ME=null, SERIES=[], LESSONS=[], BYKEY={}, POOL=null, USERS=null;
+var ME=null, SERIES=[], LESSONS=[], BYKEY={}, POOL=null, USERS=null, REVISION_FLAGS=[], REVISION_SCHEMA=false;
 function accentOf(s){return s.color_dark||s.color}
 function hx(h){h=h.replace('#','');return [0,2,4].map(function(i){return parseInt(h.substr(i,2),16)})}
 function mixc(h,t,f){var a=hx(h);return '#'+a.map(function(v){return ('0'+Math.round(v+(t-v)*f).toString(16)).slice(-2)}).join('')}
@@ -675,10 +690,10 @@ function renderMenus(){
     m.firstChild.onclick=function(ev){ev.stopPropagation();closeMenus();
       var d=document.createElement('div');d.className='menu';
       d.innerHTML='<div class="who"><span class="uav" style="background:'+ucol(ME.id)+'">'+initial(ME)+'</span><div><b>'+esc(ME.display_name||ME.username)+'</b><small dir="ltr" style="display:block;text-align:right">'+esc(ME.username)+'</small></div></div><div class="sep"></div>'+
-        '<a href="#">'+IC.book+'السلاسل</a><a href="#notes">'+IC.notes+'ملاحظاتي</a>'+(ME.role==='admin'?'<a href="#admin">'+IC.admin+'لوحة الإدارة</a>':'')+
+        '<a href="#">'+IC.book+'السلاسل</a><a href="#notes">'+IC.notes+'ملاحظاتي</a><button data-feedback>'+IC.feedback+'إرسال ملاحظة أو مشكلة</button>'+(ME.role==='admin'?'<a href="#admin">'+IC.admin+'لوحة الإدارة</a>':'')+((ME.role==='admin'||ME.role==='editor')?'<a href="#admin/feedback">'+IC.feedback+'البلاغات والملاحظات</a>':'')+
         (isApp()?'':'<button data-install>'+IC.install+'تنزيل التطبيق</button>')+
         '<div class="sep"></div><button class="danger" data-out>'+IC.out+'تسجيل الخروج</button>';
-      m.appendChild(d);d.querySelector('[data-out]').onclick=logout;var ib=d.querySelector('[data-install]');if(ib)ib.onclick=installApp;d.onclick=function(e){if(e.target.closest('a'))closeMenus()};
+      m.appendChild(d);d.querySelector('[data-out]').onclick=logout;var ib=d.querySelector('[data-install]');if(ib)ib.onclick=installApp;var fb=d.querySelector('[data-feedback]');if(fb)fb.onclick=function(){closeMenus();feedbackSheet(curLesson)};d.onclick=function(e){if(e.target.closest('a'))closeMenus()};
     };
   });
 }
@@ -721,6 +736,7 @@ async function start(){
   if(!p.data||!p.data.active){await sb.auth.signOut();$('#boot').hidden=true;show('login',0);$('#lgE').textContent=p.data?'الحساب ده موقوف.':'الحساب ده مش موجود.';return}
   ME=p.data;sb.rpc('touch');
   await loadCatalog();
+  await loadRevisionFlags();
   renderMenus();
   $('#boot').hidden=true;
   route();drawCrumbs();
@@ -738,6 +754,12 @@ async function loadCatalog(){
   LESSONS.forEach(function(l){BYKEY[l.key]=l});
   renderHome();
 }
+async function loadRevisionFlags(){
+  REVISION_FLAGS=[];REVISION_SCHEMA=false;
+  if(!ME||['reader','editor','admin'].indexOf(ME.role)<0)return;
+  var r=await sb.from('lesson_revision_flags').select('lesson_key,status').eq('user_id',ME.id);
+  if(!r.error){REVISION_SCHEMA=true;REVISION_FLAGS=r.data||[]}
+}
 function kidsOf(s,pid){return s.groups.filter(function(g){return (g.parent_id||null)===(pid||null)}).sort(function(x,y){return x.ord-y.ord})}
 function lessonsIn(s,gid){return s.lessons.filter(function(l){var g=l.group_id&&s.groups.some(function(x){return x.id===l.group_id})?l.group_id:null;return g===(gid||null)})}
 function flatOf(s){var out=[];(function walk(pid){kidsOf(s,pid).forEach(function(g){out=out.concat(lessonsIn(s,g.id));walk(g.id)})})(null);return out.concat(lessonsIn(s,null))}
@@ -752,7 +774,6 @@ function gErr(e){toast(GROUPS_OK?errMsg(e):'شغّل ملف update4.sql في Sup
 /* ---------- home ---------- */
 function renderHome(){
   var total=SERIES.reduce(function(a,s){return a+s.lessons.length},0);
-  $('#hello').textContent='أهلًا '+(ME.display_name||ME.username);
   $('#stats').innerHTML='<div class="stat"><b>'+AR(SERIES.length)+'</b><span>سلاسل</span></div><div class="stat"><b>'+AR(total)+'</b><span>درسًا</span></div>'+(function(){var all=[];SERIES.forEach(function(x){all=all.concat(x.lessons)});var c=vcounts(all);return c?'<div class="stat"><b>'+AR(c.v)+'</b><span>موثّق</span></div><div class="stat"><b>'+AR(c.n)+'</b><span>غير موثّق</span></div>':''})();
   $('#seriesCount').textContent=AR(SERIES.length)+' سلاسل';
   if(!SERIES.length){$('#grid').innerHTML='<div class="empty-s" style="grid-column:1/-1"><div class="ic">'+IC.book+'</div><b>لسه مفيش دروس متاحة ليك</b><p>حسابك جديد. كلّم المسؤول علشان يفتحلك السلاسل.</p></div>';return}
@@ -834,11 +855,11 @@ async function openLesson(l){
   var s=null;SERIES.forEach(function(x){if(x.id===l.series_id)s=x});
   var fl=flatOf(s),i=fl.indexOf(l);
   curLesson=l;setAccent(s);
-  $('#lTitle').textContent=l.title;setVer(l);$('#lBackT').textContent=s.name;$('#lBack').href='#s/'+s.id;
+  $('#lTitle').textContent=l.title;setVer(l);setRevisionButton(l);$('#lBackT').textContent=s.name;$('#lBack').href='#s/'+s.id;
   $('#lPos').textContent=AR(i+1)+' / '+AR(fl.length);
   var p=$('#lPrev'),n=$('#lNext');p.disabled=i<=0;n.disabled=i>=fl.length-1;
   p.onclick=function(){location.hash='#l/'+fl[i-1].key};n.onclick=function(){location.hash='#l/'+fl[i+1].key};
-  document.title=l.title+' · الدروس';
+  document.title=l.title;
   try{localStorage.setItem('tadhir-last-'+ME.id+'-'+s.id,l.key)}catch(e){}
   $('#loader').classList.remove('hide');
   var tok=++lessonTok;
@@ -863,6 +884,26 @@ function setVer(l){
   b.classList.toggle('ver-on',reviewStatus(l)==='verified');
   b.title=reviewStatus(l)==='verified'?'موثّق — اضغط لإلغاء التوثيق':'غير موثّق — اضغط للتوثيق';
 }
+function canFlagRevision(){return !!(ME&&['reader','editor','admin'].indexOf(ME.role)>-1)}
+function setRevisionButton(l){
+  var b=$('#lRevision');if(!b)return;
+  b.hidden=!canFlagRevision();if(b.hidden)return;
+  var marked=REVISION_FLAGS.some(function(x){return x.lesson_key===l.key});
+  b.disabled=!REVISION_SCHEMA;b.setAttribute('aria-pressed',String(marked));
+  b.classList.toggle('flagged',marked);b.querySelector('span').textContent=marked?'تم الإبلاغ':'مراجعة';
+  b.title=REVISION_SCHEMA?(marked?'تم الإبلاغ عن حاجة لمراجعة هذا الدرس — اضغط لإلغاء البلاغ':'أبلغ أن الدرس يحتاج إلى مراجعة'):'شغّل feedback-and-revision.sql في Supabase لتفعيل البلاغات.';
+}
+$('#lRevision').onclick=async function(){
+  var l=curLesson;if(!l||!canFlagRevision())return;
+  if(!REVISION_SCHEMA){toast('شغّل ملف feedback-and-revision.sql في Supabase الأول علشان البلاغات تشتغل.');return}
+  var existing=REVISION_FLAGS.filter(function(x){return x.lesson_key===l.key})[0],r;
+  if(existing)r=await sb.from('lesson_revision_flags').delete().eq('lesson_key',l.key).eq('user_id',ME.id);
+  else r=await sb.from('lesson_revision_flags').insert({user_id:ME.id,lesson_key:l.key,author_label:ME.display_name||ME.username,username:ME.username});
+  if(r.error){toast(errMsg(r.error));return}
+  if(existing)REVISION_FLAGS=REVISION_FLAGS.filter(function(x){return x.lesson_key!==l.key});
+  else REVISION_FLAGS.push({lesson_key:l.key,status:'open'});
+  setRevisionButton(l);toast(existing?'اتشال بلاغ المراجعة.':'اتسجل إن الدرس محتاج مراجعة.');
+};
 $('#lVer').onclick=async function(){
   var l=curLesson;if(!l||ME.role!=='admin')return;
   if(l.verified===undefined){toast('شغّل ملف update2.sql في Supabase الأول علشان التوثيق يشتغل.');return}
@@ -963,14 +1004,35 @@ async function loadUsers(){
   var sum={};(s.data||[]).forEach(function(x){sum[x.user_id]=x});
   USERS=(r.data||[]).map(function(u){u.sum=sum[u.id]||{};return u});
 }
-var ROLE={admin:'أدمن',editor:'مستخدم',reader:'مستخدم',guest:'مشارك'};
+var ROLE={admin:'أدمن',editor:'مشرف',reader:'مستخدم',guest:'مشارك'};
 async function renderAdmin(tab,arg){
-  if(ME.role!=='admin'){location.hash='';return}
+  if(ME.role!=='admin'&&ME.role!=='editor'){location.hash='';return}
+  if(ME.role==='editor'&&tab!=='feedback'){location.hash='#admin/feedback';return}
   $$('#aTabs a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-t')===tab)});
+  $$('#aTabs a',document).forEach(function(a){a.hidden=ME.role==='editor'&&a.getAttribute('data-t')!=='feedback'});
   $('#aAdd').hidden=true;$('#aAdd').onclick=newUserSheet;
   var body=$('#aBody');body.innerHTML='<div class="empty">جارٍ التحميل…</div>';
+  if(tab==='feedback'){await adminFeedback(body);return}
   await loadUsers();
   if(tab==='users')adminUsers(body);else if(tab==='vis')adminVis(body);else if(tab==='verify')await adminVerification(body);else adminAct(body,arg);
+}
+function feedbackCategory(c){return ({content:'المحتوى',loading:'التحميل والعرض',usability:'تحسين الاستخدام',other:'أخرى',revision:'يحتاج مراجعة'})[c]||c}
+function feedbackStatus(s){return ({new:'جديد',reviewing:'قيد المراجعة',resolved:'تمت المعالجة',open:'مفتوح'})[s]||s}
+async function adminFeedback(body){
+  body.innerHTML='<section class="review-head"><div><h2>البلاغات وملاحظات المستخدمين</h2><p>تابع أخطاء المحتوى ومشكلات التحميل واقتراحات التحسين، وراجع الدروس التي أبلغ المستخدمون عن حاجتها إلى تعديل.</p></div></section><div id="feedbackSetup"></div><div class="review-filters feedback-filters"><label>النوع<select class="field" id="fbKind"><option value="all">الكل</option><option value="feedback">ملاحظات ومشكلات</option><option value="revision">دروس تحتاج مراجعة</option></select></label><label>الحالة<select class="field" id="fbStatus"><option value="all">كل الحالات</option><option value="new">جديد</option><option value="reviewing">قيد المراجعة</option><option value="open">مفتوح</option><option value="resolved">تمت المعالجة</option></select></label><label>التصنيف<select class="field" id="fbCategory"><option value="all">كل التصنيفات</option><option value="content">المحتوى</option><option value="loading">التحميل والعرض</option><option value="usability">تحسين الاستخدام</option><option value="other">أخرى</option><option value="revision">يحتاج مراجعة</option></select></label><label class="review-search">بحث<input class="field" id="fbQuery" type="search" placeholder="اسم الدرس أو المستخدم أو الملاحظة"></label></div><div class="feedback-list" id="feedbackList"><div class="empty">جارٍ التحميل…</div></div>';
+  var res=await Promise.all([sb.from('feedback_submissions').select('*').order('created_at',{ascending:false}).limit(400),sb.from('lesson_revision_flags').select('*').order('created_at',{ascending:false}).limit(400)]),fr=res[0],rr=res[1];
+  if(fr.error||rr.error){$('#feedbackSetup',body).innerHTML='<div class="review-setup"><b>تحتاج خطوة إعداد</b><p>شغّل ملف <code>feedback-and-revision.sql</code> في SQL Editor داخل Supabase لتفعيل البلاغات والملاحظات.</p></div>';$('#feedbackList',body).innerHTML='<div class="empty">بعد الإعداد، ستظهر هنا ملاحظات المستخدمين وبلاغات الدروس.</div>';return}
+  var items=(fr.data||[]).map(function(x){x.kind='feedback';return x}).concat((rr.data||[]).map(function(x){x.kind='revision';return x})).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)});
+  function options(item){var vals=item.kind==='revision'?['open','resolved']:['new','reviewing','resolved'];return vals.map(function(s){return '<option value="'+s+'"'+(item.status===s?' selected':'')+'>'+feedbackStatus(s)+'</option>'}).join('')}
+  function draw(){
+    var kind=$('#fbKind',body).value,status=$('#fbStatus',body).value,cat=$('#fbCategory',body).value,q=norm($('#fbQuery',body).value.trim());
+    var list=items.filter(function(x){var category=x.kind==='revision'?'revision':x.category;var l=x.lesson_key&&BYKEY[x.lesson_key];var hay=[x.author_label,x.username,x.subject,x.message,l&&l.title,l&&SERIES.filter(function(s){return s.id===l.series_id})[0]?.name].join(' ');return (kind==='all'||kind===x.kind)&&(status==='all'||x.status===status)&&(cat==='all'||cat===category)&&(!q||norm(hay).indexOf(q)>-1)});
+    $('#feedbackList',body).innerHTML=list.length?list.map(function(x){var l=x.lesson_key&&BYKEY[x.lesson_key],series=l&&SERIES.filter(function(s){return s.id===l.series_id})[0],person=esc(x.author_label||x.username||'مستخدم');return '<article class="feedback-card '+(x.kind==='revision'?'is-revision':'')+'"><div class="feedback-card-head"><span class="tag '+(x.status==='resolved'?'ok':x.status==='new'||x.status==='open'?'off':'')+'">'+feedbackStatus(x.status)+'</span><span class="tag">'+feedbackCategory(x.kind==='revision'?'revision':x.category)+'</span><small>'+when(x.created_at)+'</small></div><div class="feedback-author">'+person+(x.username?'<small dir="ltr">@'+esc(x.username)+'</small>':'')+'</div>'+(l?'<a class="feedback-lesson" href="#l/'+encodeURIComponent(l.key)+'">'+esc(l.title)+(series?' · '+esc(series.name):'')+'</a>':'')+(x.subject?'<h3>'+esc(x.subject)+'</h3>':'')+(x.message?'<p class="feedback-message">'+esc(x.message)+'</p>':'<p class="feedback-message">أبلغ عن حاجة إلى مراجعة الدرس.</p>')+'<label class="feedback-status">تحديث الحالة<select class="field" data-'+(x.kind==='revision'?'r':'f')+'status="'+esc(x.id)+'">'+options(x)+'</select></label></article>'}).join(''):'<div class="empty">لا توجد نتائج مطابقة.</div>';
+    $$('[data-fstatus]',body).forEach(function(sel){sel.onchange=async function(){await setFeedbackStatus(sel,'feedback')}});
+    $$('[data-rstatus]',body).forEach(function(sel){sel.onchange=async function(){await setFeedbackStatus(sel,'revision')}});
+  }
+  async function setFeedbackStatus(sel,kind){var item=items.filter(function(x){return x.kind===kind&&x.id===sel.dataset[kind==='revision'?'rstatus':'fstatus']})[0];if(!item)return;sel.disabled=true;var stamp=new Date().toISOString(),patch={status:sel.value,updated_at:stamp};if(kind==='revision'){patch.resolved_at=sel.value==='resolved'?stamp:null;patch.resolved_by=sel.value==='resolved'?ME.id:null}var r=await sb.from(kind==='revision'?'lesson_revision_flags':'feedback_submissions').update(patch).eq('id',item.id);sel.disabled=false;if(r.error){toast(errMsg(r.error));sel.value=item.status;return}item.status=sel.value;item.updated_at=stamp;if(kind==='revision'){item.resolved_at=patch.resolved_at;item.resolved_by=patch.resolved_by}draw();toast('تم تحديث الحالة.')}
+  ['fbKind','fbStatus','fbCategory','fbQuery'].forEach(function(id){$('#'+id,body).addEventListener(id==='fbQuery'?'input':'change',draw)});draw();
 }
 async function adminVerification(body){
   var statuses=['unverified','verified','reverify','attention'];
@@ -993,7 +1055,7 @@ async function adminVerification(body){
   $$('[data-rfilter]',counts).forEach(function(btn){btn.onclick=function(){$('#reviewStatus',body).value=btn.dataset.rfilter;draw()}});
   draw();
 }
-function roleSeg(u){return '<div class="seg" role="radiogroup" aria-label="الصلاحية">'+['guest','reader','admin'].map(function(r){var on=u.role===r||(r==='reader'&&u.role==='editor');
+function roleSeg(u){return '<div class="seg" role="radiogroup" aria-label="الصلاحية">'+['guest','reader','editor','admin'].map(function(r){var on=u.role===r;
   return '<label class="'+(on?'on':'')+'"><input type="radio" name="r-'+u.id+'" value="'+r+'"'+(on?' checked':'')+'>'+ROLE[r]+'</label>'}).join('')+'</div>'}
 function adminUsers(body){
   $('#aAdd').hidden=false;
@@ -1104,10 +1166,10 @@ function route(){
   var h=location.hash.replace(/^#/,''),m;
   if((m=h.match(/^l\/(.+)$/))&&BYKEY[m[1]]){show('lesson',2);openLesson(BYKEY[m[1]]);return}
   if(curLesson)closeLesson();
-  if((m=h.match(/^s\/([^\/]+)(?:\/(.+))?$/))){var s=SERIES.filter(function(x){return x.id===m[1]})[0];if(s){setAccent(s);if(m[2])OPEN_G[m[2]]=true;renderSeries(s);show('series',1);document.title=s.name+' · الدروس';scrollTo(0,0);if(m[2])setTimeout(function(){var e=document.getElementById('g-'+m[2]);if(e)scrollTo({top:e.getBoundingClientRect().top+scrollY-90,behavior:'smooth'})},120);return}}
+  if((m=h.match(/^s\/([^\/]+)(?:\/(.+))?$/))){var s=SERIES.filter(function(x){return x.id===m[1]})[0];if(s){setAccent(s);if(m[2])OPEN_G[m[2]]=true;renderSeries(s);show('series',1);document.title=s.name;scrollTo(0,0);if(m[2])setTimeout(function(){var e=document.getElementById('g-'+m[2]);if(e)scrollTo({top:e.getBoundingClientRect().top+scrollY-90,behavior:'smooth'})},120);return}}
   setAccent(null);
-  if(h==='notes'){show('notes',1);document.title='ملاحظاتي · الدروس';renderNotes();scrollTo(0,0);return}
-  if((m=h.match(/^admin(?:\/(verify|vis|act))?(?:\/(.+))?$/))&&ME.role==='admin'){show('admin',1);document.title='لوحة الإدارة · الدروس';renderAdmin(m[1]||'users',m[2]);return}
+  if(h==='notes'){show('notes',1);document.title='ملاحظاتي';renderNotes();scrollTo(0,0);return}
+  if((m=h.match(/^admin(?:\/(feedback|verify|vis|act))?(?:\/(.+))?$/))&&(ME.role==='admin'||(ME.role==='editor'&&m[1]==='feedback'))){show('admin',1);document.title=ME.role==='editor'?'البلاغات والملاحظات':'لوحة الإدارة';renderAdmin(m[1]||'users',m[2]);return}
   show('home',0);document.title='الدروس';
 }
 function cErr(e){toast(COLL_OK?errMsg(e):'شغّل ملف update5.sql في Supabase الأول علشان مجموعات السلاسل تشتغل.')}
@@ -1375,6 +1437,30 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .review-note{margin-top:.75rem}.review-note textarea{resize:vertical;line-height:1.6}
 .review-foot{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-top:.55rem}
 .review-card [disabled]{opacity:.55}
+.revision-flag{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap;padding:.4rem .65rem;font-size:.78rem;color:var(--accent);border-color:var(--accent)}
+.revision-flag.flagged{background:rgba(255,159,10,.16);border-color:#FF9F0A;color:#FF9F0A}
+.revision-flag[disabled]{opacity:.55}
+.feedback-intro{margin:-.3rem 0 .8rem;color:var(--muted);line-height:1.7}
+.feedback-context{padding:.65rem .8rem;margin-bottom:.8rem;border-radius:.75rem;background:var(--tile);font-size:.9rem;color:var(--muted)}
+.feedback-context b{color:var(--ink)}
+.feedback-form{display:grid;gap:.65rem}
+.feedback-form label{display:grid;gap:.3rem;color:var(--muted);font-size:.88rem}
+.feedback-form label small{display:inline;color:var(--muted)}
+.feedback-form textarea{resize:vertical;line-height:1.7}
+.feedback-list{display:grid;gap:.7rem;padding-bottom:3rem}
+.feedback-card{padding:1rem;background:var(--tile);border:1px solid var(--hair);border-radius:1rem}
+.feedback-card.is-revision{border-inline-start:3px solid #FF9F0A}
+.feedback-card-head{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.feedback-card-head small{margin-inline-start:auto;color:var(--muted);font-size:.8rem}
+.feedback-author{display:flex;align-items:baseline;gap:.5rem;margin-top:.7rem;font-weight:650;color:var(--ink)}
+.feedback-author small{font-size:.8rem;color:var(--muted);font-weight:400}
+.feedback-lesson{display:inline-block;margin-top:.5rem;color:#A8E6CF;font-size:.9rem}
+.feedback-card h3{margin:.7rem 0 .25rem;font-size:1.05rem}
+.feedback-message{margin:.45rem 0 .75rem;color:var(--ink-2);line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback-status{display:grid;grid-template-columns:minmax(7rem,1fr) minmax(10rem,14rem);align-items:center;gap:.6rem;color:var(--muted);font-size:.85rem}
+.feedback-status .field{font-size:.9rem}
+.feedback-filters{grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))}
+@media(max-width:640px){.feedback-status{grid-template-columns:1fr}.revision-flag{padding:.35rem .5rem;font-size:.73rem}}
 @media(max-width:640px){.review-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.review-filters,.review-main{grid-template-columns:1fr}.review-main{gap:.6rem}.review-foot{align-items:flex-start;flex-direction:column}}
 </style>
 </body>
