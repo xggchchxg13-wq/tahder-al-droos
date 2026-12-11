@@ -493,19 +493,7 @@ li.ed>.row{padding-left:3.7rem}.gli{position:relative}.gli>.row{padding-left:3.7
       </div>
       <button class="btn-p" id="lgB" type="submit">دخول</button>
       <div class="err" id="lgE" role="alert"></div>
-      <button type="button" class="link-b" id="toSignup">معندكش حساب؟ <b>أنشئ حساب جديد</b></button>
-    </form>
-    <form id="suForm" hidden>
-      <div class="group">
-      <input class="field" id="suD" placeholder="اسمك (اللي هيظهر)" required>
-      <input class="field" id="suU" autocomplete="username" placeholder="اسم المستخدم (مثلًا ahmed)" required autocapitalize="none" spellcheck="false" dir="ltr" style="text-align:right" pattern="[A-Za-z0-9._\-]{3,30}">
-      <input class="field" id="suP" type="password" autocomplete="new-password" placeholder="كلمة المرور" required minlength="8">
-      <input class="field" id="suP2" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور" required minlength="8">
-      </div>
-      <p class="note-s">اسم المستخدم بالإنجليزي، وكلمة المرور ٨ حروف على الأقل.</p>
-      <button class="btn-p" id="suB" type="submit">إنشاء الحساب</button>
-      <div class="err" id="suE" role="alert"></div>
-      <button type="button" class="link-b" id="toLogin">عندك حساب؟ <b>سجّل الدخول</b></button>
+      <p class="note-s">الحسابات بيعملها المسؤول بس. لو محتاج حساب كلّمه.</p>
     </form>
   </div>
 </section>
@@ -728,23 +716,6 @@ $('#lgForm').addEventListener('submit',async function(ev){
   $('#lgP').value='';await start();
 });
 
-$('#toSignup').onclick=function(){$('#lgForm').hidden=true;$('#suForm').hidden=false;$('.lg p').textContent='حساب جديد';$('#suD').focus()};
-$('#toLogin').onclick=function(){$('#suForm').hidden=true;$('#lgForm').hidden=false;$('.lg p').textContent='سجّل الدخول للمتابعة'};
-$('#suForm').addEventListener('submit',async function(ev){
-  ev.preventDefault();var b=$('#suB'),e=$('#suE');e.textContent='';
-  var u=$('#suU').value.trim().toLowerCase(),pw=$('#suP').value;
-  if(!/^[a-z0-9._-]{3,30}$/.test(u)){e.textContent='اسم المستخدم: حروف إنجليزي وأرقام من ٣ لـ ٣٠ حرف.';return}
-  if(pw.length<8){e.textContent='كلمة المرور لازم ٨ حروف على الأقل.';return}
-  if(pw!==$('#suP2').value){e.textContent='كلمتين المرور مش زي بعض.';return}
-  b.disabled=true;b.textContent='جارٍ الإنشاء…';
-  var av=await sb.rpc('username_available',{p_username:u});
-  if(av.data===false){b.disabled=false;b.textContent='إنشاء الحساب';e.textContent='اسم المستخدم ده محجوز، جرّب اسم تاني.';return}
-  var r=await sb.auth.signUp({email:u+DOMAIN,password:pw,options:{data:{username:u,display_name:$('#suD').value.trim()}}});
-  b.disabled=false;b.textContent='إنشاء الحساب';
-  if(r.error){e.textContent=/registered|exists/i.test(r.error.message)?'اسم المستخدم ده محجوز، جرّب اسم تاني.':'ماقدرناش ننشئ الحساب: '+r.error.message;return}
-  if(!r.data.session){e.textContent='الحساب اتعمل، بس محتاج تفعيل من المسؤول.';return}
-  await start();
-});
 async function start(){
   var s=await sb.auth.getSession();
   if(!s.data.session){$('#boot').hidden=true;show('login',0);return}
