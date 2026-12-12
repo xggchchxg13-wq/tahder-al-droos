@@ -733,7 +733,8 @@ var COLLS=[],COLL_OK=false,HOME_EDIT=false,GROUPS=[],GROUPS_OK=false,EDIT={},cur
 function verifiers(key){return VERIFS[key]||[]}
 function myVerif(key){return verifiers(key).some(function(x){return x.user_id===ME.id})}
 function verifLine(key){var n=verifiers(key).map(function(x){return x.name});if(!n.length)return '';var t=n.length===1?'وثّقه':n.length===2?'اتوثّق مرتين':'اتوثّق '+AR(n.length)+(n.length<=10?' مرات':' مرة');return t+': '+n.join(' و')}
-async function loadVerifs(){if(ME.role!=='admin')return;var r=await sb.from('lesson_verifications').select('*').order('created_at');VERIF_OK=!r.error;VERIFS={};(r.data||[]).forEach(function(x){(VERIFS[x.lesson_key]=VERIFS[x.lesson_key]||[]).push(x)})}
+function canVerify(){return !!ME&&(ME.role==='admin'||ME.role==='editor')}
+async function loadVerifs(){if(!canVerify())return;var r=await sb.from('lesson_verifications').select('*').order('created_at');VERIF_OK=!r.error;VERIFS={};(r.data||[]).forEach(function(x){(VERIFS[x.lesson_key]=VERIFS[x.lesson_key]||[]).push(x)})}
 async function loadCatalog(){
   var a=await sb.from('series').select('*').order('ord');
   var b=null,cols=['key,series_id,idx,title,visibility,verified,verification_status,verification_note,verification_updated_at,verification_updated_by,group_id','key,series_id,idx,title,visibility,verified,group_id','key,series_id,idx,title,visibility,verified','key,series_id,idx,title,visibility'];
@@ -762,6 +763,36 @@ function askName(title,val){return new Promise(function(res){var sc=modal('<h3>'
 function askConfirm(title,txt){return new Promise(function(res){var done=false;modal('<h3>'+esc(title)+'</h3><p style="margin:0 0 .4rem;color:var(--ink-2);line-height:1.8">'+esc(txt)+'</p><div class="row-b"><button class="btn-p" id="mOk" style="background:#FF453A">تأكيد</button><button class="btn-s" data-x>إلغاء</button></div>',function(sc){sc.querySelector('#mOk').onclick=function(){done=true;sc.remove();res(true)};new MutationObserver(function(m,o){if(!document.body.contains(sc)){o.disconnect();if(!done)res(false)}}).observe(document.body,{childList:true})})})}
 function askPick(title,opts,cur){return new Promise(function(res){var done=false;modal('<h3>'+esc(title)+'</h3><div class="pick">'+opts.map(function(o,i){return '<button data-i="'+i+'"'+(o.id===cur?' class="cur"':'')+'>'+o.label+'</button>'}).join('')+'</div><div class="row-b"><button class="btn-s" data-x>إلغاء</button></div>',function(sc){sc.querySelectorAll('.pick button').forEach(function(b){b.onclick=function(){done=true;var o=opts[+b.dataset.i];sc.remove();res(o)}});new MutationObserver(function(m,o){if(!document.body.contains(sc)){o.disconnect();if(!done)res(null)}}).observe(document.body,{childList:true})})})}
 async function refreshSeries(sid){await loadCatalog();var s=SERIES.filter(function(x){return x.id===sid})[0];if(s){var y=scrollY;renderSeries(s);scrollTo(0,y);drawCrumbs()}}
+var VIS_OPTS=[['inherit','زي اللي فوقه (الفولدر أو السلسلة)'],['all','الكل'],['members','المستخدمين'],['restricted','ناس معينة']];
+async function visSheet(kind,id){
+  var isL=kind==='lesson',item=isL?BYKEY[id]:GROUPS.filter(function(g){return g.id===id})[0];if(!item)return;
+  var sid=item.series_id,cur=item.visibility||'inherit';
+  var o=await askPick('مين يشوف «'+(isL?item.title:item.name)+'»',VIS_OPTS.map(function(x){return {id:x[0],label:x[1]}}),cur);if(!o)return;
+  var r=await sb.from(isL?'lessons':'lesson_groups').update({visibility:o.id}).eq(isL?'key':'id',id);
+  if(r.error){toast(errMsg(r.error));return}
+  await refreshSeries(sid);
+  if(o.id!=='restricted'){toast('اتحفظ.');return}
+  var col=isL?'lesson_key':'group_id',u=await sb.from('profiles').select('*').order('created_at'),g=await sb.from('grants').select('*').eq(col,id);
+  if(u.error||g.error){toast(errMsg(u.error||g.error));return}
+  var members=(u.data||[]).filter(function(x){return x.role!=='admin'});
+  modal('<h3>اختار الناس</h3><p style="margin:0 0 .8rem;color:var(--ink-2);line-height:1.7">لازم يكونوا شايفين السلسلة نفسها علشان يلاقوه.</p><div class="grants">'+(members.length?members.map(function(m){var on=(g.data||[]).some(function(x){return x.user_id===m.id});return '<label class="chip'+(on?' on':'')+'"><input type="checkbox" data-uid="'+m.id+'"'+(on?' checked':'')+'>'+esc(m.display_name||m.username)+'</label>'}).join(''):'<span>مفيش أعضاء لسه.</span>')+'</div><div class="row-b"><button class="btn-p" data-x>تمام</button></div>',function(sc){
+    sc.querySelectorAll('input[data-uid]').forEach(function(c){c.onchange=async function(){
+      var uid=c.dataset.uid,row={user_id:uid};row[col]=id;c.parentNode.classList.toggle('on',c.checked);
+      var q=c.checked?await sb.from('grants').insert(row):await sb.from('grants').delete().eq('user_id',uid).eq(col,id);
+      if(q.error){toast(errMsg(q.error));c.checked=!c.checked;c.parentNode.classList.toggle('on',c.checked)}
+    }})});
+}
+async function moveFolder(gid,sid){
+  var g=GROUPS.filter(function(x){return x.id===gid})[0];if(!g)return;
+  var sp=await askPick('انقل فولدر «'+g.name+'» إلى سلسلة',SERIES.map(function(x){return {id:x.id,label:esc(x.name)+(x.id===sid?' (الحالية)':'')}}),sid);if(!sp)return;
+  var dest=SERIES.filter(function(x){return x.id===sp.id})[0],parent=null;
+  var tops=kidsOf(dest,null).filter(function(x){return x.id!==gid});
+  if(!GROUPS.some(function(x){return x.parent_id===gid})&&tops.length){
+    var o=await askPick('مكانه جوه «'+dest.name+'»',[{id:null,label:'فولدر رئيسي'}].concat(tops.map(function(x){return {id:x.id,label:'جوه «'+esc(x.name)+'»'}})),dest.id===sid?g.parent_id:null);if(!o)return;parent=o.id}
+  var r=await sb.rpc('move_group',{g:gid,dest:dest.id,parent:parent});
+  if(r.error){toast(errMsg(r.error));return}
+  await refreshSeries(sid);toast('اتنقل الفولدر'+(dest.id===sid?'.':' لسلسلة «'+dest.name+'».'));
+}
 function gErr(e){toast(GROUPS_OK?errMsg(e):'شغّل ملف update4.sql في Supabase الأول علشان المجموعات تشتغل.')}
 
 /* ---------- home ---------- */
@@ -811,11 +842,11 @@ function renderSeries(s){
   var eb=$('#sEdit');eb.hidden=true;eb.classList.toggle('on',!!ed);eb.textContent=ed?'تم':'تنظيم';
   var CAR='<svg class="car" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   var FOLD='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>';
-  function row(l,pos,cnt,list){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(pos)+'</span><span class="row-t"><b>'+esc(l.title)+(l.visibility==='restricted'&&admin?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+vstatusLabel(reviewStatus(l))+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(pos)+' من '+AR(cnt)+'</small></span>'+chev+'</a>'+(ed?'<span class="lbar">'+(pos>1?'<button data-lup="'+l.key+'">↑</button>':'')+(pos<cnt?'<button data-ldn="'+l.key+'">↓</button>':'')+'<button data-mv="'+l.key+'">نقل</button></span>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'</li>'}
+  function row(l,pos,cnt,list){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(pos)+'</span><span class="row-t"><b>'+esc(l.title)+(admin&&(l.visibility==='restricted'||l.visibility==='members')?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+vstatusLabel(reviewStatus(l))+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(pos)+' من '+AR(cnt)+'</small></span>'+chev+'</a>'+(ed?'<span class="lbar">'+(pos>1?'<button data-lup="'+l.key+'">↑</button>':'')+(pos<cnt?'<button data-ldn="'+l.key+'">↓</button>':'')+'<button data-mv="'+l.key+'">نقل</button><button data-lvis="'+l.key+'">الظهور</button></span>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'</li>'}
   function rows(ls){return ls.map(function(l,i){return row(l,i+1,ls.length,ls)}).join('')}
   function grp(g,depth){var ks=kidsOf(s,g.id),ls=lessonsIn(s,g.id),sib=kidsOf(s,g.parent_id),n=countIn(s,g);
-    return '<li class="gli'+(OPEN_G[g.id]?'':' closed')+'" id="g-'+g.id+'"><div class="row grow press" data-tg="'+g.id+'" role="button" tabindex="0"><span class="num gnum">'+FOLD+'</span><span class="row-t"><b>'+esc(g.name)+'</b><small>'+AR(n)+' '+(n===1?'درس':'دروس')+'</small></span>'+CAR+'</div>'+
-      (ed?'<div class="grp-bar gb">'+(depth<1?'<button data-ag="'+g.id+'">+ فرعية</button>':'')+'<button data-rn="'+g.id+'">تسمية</button>'+(sib[0]!==g?'<button data-up="'+g.id+'">↑</button>':'')+(sib[sib.length-1]!==g?'<button data-dn="'+g.id+'">↓</button>':'')+'<button class="dng" data-dl="'+g.id+'">حذف</button></div>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+
+    return '<li class="gli'+(OPEN_G[g.id]?'':' closed')+'" id="g-'+g.id+'"><div class="row grow press" data-tg="'+g.id+'" role="button" tabindex="0"><span class="num gnum">'+FOLD+'</span><span class="row-t"><b>'+esc(g.name)+(ed&&(g.visibility==='restricted'||g.visibility==='members')?LOCK:'')+'</b><small>'+AR(n)+' '+(n===1?'درس':'دروس')+'</small></span>'+CAR+'</div>'+
+      (ed?'<div class="grp-bar gb">'+(depth<1?'<button data-ag="'+g.id+'">+ فرعية</button>':'')+'<button data-rn="'+g.id+'">تسمية</button><button data-gmv="'+g.id+'">نقل</button><button data-gvis="'+g.id+'">الظهور</button>'+(sib[0]!==g?'<button data-up="'+g.id+'">↑</button>':'')+(sib[sib.length-1]!==g?'<button data-dn="'+g.id+'">↓</button>':'')+'<button class="dng" data-dl="'+g.id+'">حذف</button></div>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+
       '<div class="gsub"><ol class="list sub">'+(ks.length?ks.map(function(k){return grp(k,depth+1)}).join(''):'')+rows(ls)+(!ls.length&&!ks.length?'<li><p class="gempty">'+(ed?'مجموعة فاضية. انقل ليها دروس من قايمة ⋯ على الدرس.':'لسه مفيش دروس هنا.')+'</p></li>':'')+'</ol></div></li>'}
   var tops=kidsOf(s,null),rest=lessonsIn(s,null);
   $('#sGroups').innerHTML=(ed?'<button class="addg" data-ag="" style="margin:0 0 1rem">+ مجموعة جديدة</button>':'');
@@ -872,7 +903,7 @@ function tipSheet(){
 function setVer(l){
   lessonSide();
   var b=$('#lVer');if(!b)return;
-  b.hidden=!(ME&&ME.role==='admin');
+  b.hidden=!canVerify();
   var on=reviewStatus(l)==='verified',n=verifiers(l.key).length,mine=VERIF_OK&&myVerif(l.key),more=VERIF_OK&&on&&!mine;
   b.querySelector('.vtxt').textContent=!on?vstatusLabel(reviewStatus(l)):more?'وثّقه إنت كمان':n>1?'موثّق ×'+AR(n):'موثّق';
   b.classList.toggle('ver-on',on&&!more);
@@ -899,29 +930,12 @@ $('#lRevision').onclick=async function(){
   setRevisionButton(l);toast(existing?'اتشال بلاغ المراجعة.':'اتسجل إن الدرس محتاج مراجعة.');
 };
 $('#lVer').onclick=async function(){
-  var l=curLesson;if(!l||ME.role!=='admin')return;
-  if(l.verified===undefined){toast('شغّل ملف update2.sql في Supabase الأول علشان التوثيق يشتغل.');return}
-  if(VERIF_OK){
-    var mine=myVerif(l.key)&&reviewStatus(l)==='verified',q;
-    if(mine){
-      q=await sb.from('lesson_verifications').delete().eq('lesson_key',l.key).eq('user_id',ME.id);
-      if(q.error){toast(errMsg(q.error));return}
-      VERIFS[l.key]=verifiers(l.key).filter(function(x){return x.user_id!==ME.id});
-      if(verifiers(l.key).length){setVer(l);toast('اتشال توثيقك.');return}
-    }
-    if(!mine&&reviewStatus(l)==='verified'){
-      q=await sb.from('lesson_verifications').insert({lesson_key:l.key});
-      if(q.error){toast(errMsg(q.error));return}
-      await loadVerifs();setVer(l);toast('اتسجل توثيقك ✓');return;
-    }
-  }
-  var v=reviewStatus(l)!=='verified';
-  var patch={verified:v};if(REVIEW_SCHEMA){patch.verification_status=v?'verified':'unverified';patch.verification_updated_at=new Date().toISOString();patch.verification_updated_by=ME.id}
-  var r=await sb.from('lessons').update(patch).eq('key',l.key);
+  var l=curLesson;if(!l||!canVerify())return;
+  var r=await sb.rpc('toggle_verification',{k:l.key});
   if(r.error){toast(errMsg(r.error));return}
-  l.verified=v;if(REVIEW_SCHEMA){l.verification_status=v?'verified':'unverified';l.verification_updated_at=new Date().toISOString();l.verification_updated_by=ME.id}
-  if(VERIF_OK){if(v){q=await sb.from('lesson_verifications').insert({lesson_key:l.key});if(q.error)toast(errMsg(q.error));await loadVerifs()}else delete VERIFS[l.key]}
-  setVer(l);renderHome();toast(v?'اتعلّم كموثّق ✓':'اتشال التوثيق.');
+  var x=await sb.from('lessons').select('verified,verification_status,verification_updated_at,verification_updated_by').eq('key',l.key).maybeSingle();
+  if(x.data)Object.assign(l,x.data);
+  await loadVerifs();setVer(l);renderHome();toast(myVerif(l.key)?'اتسجل توثيقك ✓':'اتشال توثيقك.');
 };
 function closeLesson(){lessonTok++;curLesson=null;frame.removeAttribute('srcdoc');finishActivity()}
 function sendAnns(open){
@@ -1017,13 +1031,13 @@ async function loadUsers(){
 var ROLE={admin:'أدمن',editor:'مشرف',reader:'مستخدم',guest:'مشارك'};
 async function renderAdmin(tab,arg){
   if(ME.role!=='admin'&&ME.role!=='editor'){location.hash='';return}
-  if(ME.role==='editor'&&tab!=='feedback'){location.hash='#admin/feedback';return}
+  if(ME.role==='editor'&&tab!=='feedback'&&tab!=='verify'){location.hash='#admin/feedback';return}
   $$('#aTabs a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-t')===tab)});
-  $$('#aTabs a',document).forEach(function(a){a.hidden=ME.role==='editor'&&a.getAttribute('data-t')!=='feedback'});
+  $$('#aTabs a',document).forEach(function(a){a.hidden=ME.role==='editor'&&['feedback','verify'].indexOf(a.getAttribute('data-t'))<0});
   $('#aAdd').hidden=true;$('#aAdd').onclick=newUserSheet;
   var body=$('#aBody');body.innerHTML='<div class="empty">جارٍ التحميل…</div>';
   if(tab==='feedback'){await adminFeedback(body);return}
-  await loadUsers();
+  if(ME.role==='admin')await loadUsers();
   if(tab==='users')adminUsers(body);else if(tab==='vis')adminVis(body);else if(tab==='verify')await adminVerification(body);else adminAct(body,arg);
 }
 function feedbackCategory(c){return ({content:'المحتوى',loading:'التحميل والعرض',usability:'تحسين الاستخدام',other:'أخرى',revision:'يحتاج مراجعة'})[c]||c}
@@ -1058,8 +1072,8 @@ async function adminVerification(body){
     var st=$('#reviewStatus',body).value,sid=$('#reviewSeries',body).value,q=norm($('#reviewQuery',body).value.trim());
     var list=LESSONS.filter(function(l){var s=SERIES.filter(function(x){return x.id===l.series_id})[0];return (st==='all'||reviewStatus(l)===st)&&(sid==='all'||l.series_id===sid)&&(!q||norm(l.title||'').indexOf(q)>-1||norm(s?s.name:'').indexOf(q)>-1)});
     $('#reviewList',body).innerHTML=list.length?list.map(function(l){var s=SERIES.filter(function(x){return x.id===l.series_id})[0];var current=reviewStatus(l);return '<article class="review-card" data-review="'+esc(l.key)+'"><div class="review-main"><a class="review-open" href="#l/'+encodeURIComponent(l.key)+'"><span class="review-title">'+esc(l.title)+'</span><span class="review-series">'+esc(s?s.name:'')+' · درس '+AR(l.idx||'')+'</span></a><label class="review-state">حالة المراجعة<select class="field" data-vstatus="'+esc(l.key)+'"'+(hasFields?'':' disabled')+'>'+statusOptions(current)+'</select></label></div><label class="review-note">ملاحظة للمراجعين<textarea class="field" data-vnote="'+esc(l.key)+'" rows="2" placeholder="اكتب سبب إعادة المراجعة أو وصف المشكلة والتوجيه…"'+(hasFields?'':' disabled')+'>'+esc(l.verification_note||'')+'</textarea></label><div class="review-foot"><small>'+(l.verification_updated_at?'آخر تحديث '+when(l.verification_updated_at):'لم تُسجل مراجعة بعد')+(verifiers(l.key).length?' · '+esc(verifLine(l.key)):'')+'</small><button type="button" class="btn-s" data-vsave="'+esc(l.key)+'"'+(hasFields?'':' disabled')+'>حفظ الملاحظة</button></div></article>'}).join(''):'<div class="empty">لا توجد دروس مطابقة لهذه التصفية.</div>';
-    $$('[data-vstatus]',body).forEach(function(sel){sel.onchange=async function(){var lesson=BYKEY[sel.dataset.vstatus];if(!lesson)return;sel.disabled=true;var value=sel.value,r=await sb.from('lessons').update({verification_status:value,verified:value==='verified',verification_updated_at:new Date().toISOString(),verification_updated_by:ME.id}).eq('key',lesson.key);sel.disabled=false;if(r.error){toast(errMsg(r.error));sel.value=reviewStatus(lesson);return}lesson.verification_status=value;lesson.verified=value==='verified';lesson.verification_updated_at=new Date().toISOString();lesson.verification_updated_by=ME.id;if(VERIF_OK){if(value==='verified'){if(!myVerif(lesson.key))await sb.from('lesson_verifications').insert({lesson_key:lesson.key});await loadVerifs()}else delete VERIFS[lesson.key]}renderHome();draw();toast('تم تحديث حالة المراجعة.')}});
-    $$('[data-vsave]',body).forEach(function(btn){btn.onclick=async function(){var lesson=BYKEY[btn.dataset.vsave],input=$('[data-vnote="'+CSS.escape(btn.dataset.vsave)+'"]',body);if(!lesson||!input)return;btn.disabled=true;var stamp=new Date().toISOString(),note=input.value.trim()||null,r=await sb.from('lessons').update({verification_note:note,verification_updated_at:stamp,verification_updated_by:ME.id}).eq('key',lesson.key);btn.disabled=false;if(r.error){toast(errMsg(r.error));return}lesson.verification_note=note;lesson.verification_updated_at=stamp;lesson.verification_updated_by=ME.id;draw();toast('تم حفظ الملاحظة.')}});
+    $$('[data-vstatus]',body).forEach(function(sel){sel.onchange=async function(){var lesson=BYKEY[sel.dataset.vstatus];if(!lesson)return;sel.disabled=true;var value=sel.value,r=await sb.rpc('set_review',{k:lesson.key,status:value,note:lesson.verification_note||null});sel.disabled=false;if(r.error){toast(errMsg(r.error));sel.value=reviewStatus(lesson);return}lesson.verification_status=value;lesson.verified=value==='verified';lesson.verification_updated_at=new Date().toISOString();lesson.verification_updated_by=ME.id;await loadVerifs();renderHome();draw();toast('تم تحديث حالة المراجعة.')}});
+    $$('[data-vsave]',body).forEach(function(btn){btn.onclick=async function(){var lesson=BYKEY[btn.dataset.vsave],input=$('[data-vnote="'+CSS.escape(btn.dataset.vsave)+'"]',body);if(!lesson||!input)return;btn.disabled=true;var stamp=new Date().toISOString(),note=input.value.trim()||null,r=await sb.rpc('set_review',{k:lesson.key,status:reviewStatus(lesson),note:note});btn.disabled=false;if(r.error){toast(errMsg(r.error));return}lesson.verification_note=note;lesson.verification_updated_at=stamp;lesson.verification_updated_by=ME.id;draw();toast('تم حفظ الملاحظة.')}});
   }
   ['reviewStatus','reviewSeries','reviewQuery'].forEach(function(id){$('#'+id,body).addEventListener(id==='reviewQuery'?'input':'change',draw)});
   $$('[data-rfilter]',counts).forEach(function(btn){btn.onclick=function(){$('#reviewStatus',body).value=btn.dataset.rfilter;draw()}});
@@ -1131,7 +1145,7 @@ async function adminVis(body){
       segV('sv',s.id,[['all','الكل'],['members','المستخدمين'],['restricted','ناس معينة']],s.visibility)+'</div>'+
       '<p class="vis-hint">'+HINT[s.visibility]+'</p>'+(s.visibility==='restricted'?chips('series_id',s.id):'')+
       '<details class="more"><summary>الدروس ('+AR(s.lessons.length)+')</summary><div class="vis-ls">'+s.lessons.map(function(l){return '<div class="vis-l"><span>'+esc(l.title)+'</span>'+
-        segV('lv',l.key,[['inherit','زي السلسلة'],['restricted','ناس معينة']],l.visibility==='restricted'?'restricted':'inherit')+
+        segV('lv',l.key,[['inherit','تلقائي'],['all','الكل'],['members','المستخدمين'],['restricted','ناس معينة']],l.visibility||'inherit')+
         (l.visibility==='restricted'?'<div style="flex-basis:100%">'+chips('lesson_key',l.key)+'</div>':'')+'</div>'}).join('')+'</div></details></div>'}).join('');
   $$('[data-sv] input',body).forEach(function(x){x.onchange=async function(){var id=x.closest('[data-sv]').getAttribute('data-sv');$$('label',x.closest('.seg')).forEach(function(l){l.classList.toggle('on',l.contains(x))});
     await sb.from('series').update({visibility:x.value}).eq('id',id);await loadCatalog();var y=scrollY;await adminVis(body);scrollTo(0,y)}});
@@ -1179,7 +1193,7 @@ function route(){
   if((m=h.match(/^s\/([^\/]+)(?:\/(.+))?$/))){var s=SERIES.filter(function(x){return x.id===m[1]})[0];if(s){setAccent(s);if(m[2])OPEN_G[m[2]]=true;renderSeries(s);show('series',1);document.title=s.name;scrollTo(0,0);if(m[2])setTimeout(function(){var e=document.getElementById('g-'+m[2]);if(e)scrollTo({top:e.getBoundingClientRect().top+scrollY-90,behavior:'smooth'})},120);return}}
   setAccent(null);
   if(h==='notes'){show('notes',1);document.title='ملاحظاتي';renderNotes();scrollTo(0,0);return}
-  if((m=h.match(/^admin(?:\/(feedback|verify|vis|act))?(?:\/(.+))?$/))&&(ME.role==='admin'||(ME.role==='editor'&&m[1]==='feedback'))){show('admin',1);document.title=ME.role==='editor'?'البلاغات والملاحظات':'لوحة الإدارة';renderAdmin(m[1]||'users',m[2]);return}
+  if((m=h.match(/^admin(?:\/(feedback|verify|vis|act))?(?:\/(.+))?$/))&&(ME.role==='admin'||(ME.role==='editor'&&(m[1]==='feedback'||m[1]==='verify')))){show('admin',1);document.title=ME.role==='editor'?'البلاغات والملاحظات':'لوحة الإدارة';renderAdmin(m[1]||'users',m[2]);return}
   show('home',0);document.title='الدروس';
 }
 function cErr(e){toast(COLL_OK?errMsg(e):'شغّل ملف update5.sql في Supabase الأول علشان مجموعات السلاسل تشتغل.')}
@@ -1251,6 +1265,9 @@ $('#series').addEventListener('click',async function(e){
       toast('اتنقل الدرس لسلسلة «'+dest.name+'».');
     }
     await refreshSeries(sid);return}
+  if((b=t.closest('[data-lvis]'))){e.preventDefault();e.stopPropagation();await visSheet('lesson',b.dataset.lvis);return}
+  if((b=t.closest('[data-gvis]'))){e.stopPropagation();await visSheet('group',b.dataset.gvis);return}
+  if((b=t.closest('[data-gmv]'))){e.stopPropagation();await moveFolder(b.dataset.gmv,sid);return}
   if((b=t.closest('[data-ag]'))){e.stopPropagation();var pid=b.dataset.ag||null;var n=await askName(pid?'مجموعة فرعية جديدة':'مجموعة جديدة','');if(!n)return;
     var sib=kidsOf(curS,pid);var r=await sb.from('lesson_groups').insert({series_id:sid,parent_id:pid,name:n,ord:sib.length?sib[sib.length-1].ord+1:0});if(r.error){gErr(r.error);return}await refreshSeries(sid);return}
   if((b=t.closest('[data-rn]'))){e.stopPropagation();var g=GROUPS.filter(function(x){return x.id===b.dataset.rn})[0];var n=await askName('تسمية المجموعة',g.name);if(!n)return;
@@ -1342,7 +1359,7 @@ function lessonSide(){
   var flat=flatOf(s),pos=flat.indexOf(l)+1,n=flat.length;
   var side=hero.querySelector('.hero-side');
   if(!side){side=d.createElement('aside');side.className='hero-side';hero.insertBefore(side,hero.firstChild);hero.classList.add('split')}
-  var vs=reviewStatus(l),state=(ME.role==='admin'&&l.verified!==undefined)?'<p class="hs-state '+(vs==='verified'?'yes':'no')+'"><i>'+(vs==='verified'?'✓':'•')+'</i>'+vstatusLabel(vs)+'</p>':'';if(state&&vs==='verified'&&verifiers(l.key).length)state+='<p class="hs-by">'+esc(verifLine(l.key))+'</p>';
+  var vs=reviewStatus(l),state=(canVerify()&&l.verified!==undefined)?'<p class="hs-state '+(vs==='verified'?'yes':'no')+'"><i>'+(vs==='verified'?'✓':'•')+'</i>'+vstatusLabel(vs)+'</p>':'';if(state&&vs==='verified'&&verifiers(l.key).length)state+='<p class="hs-by">'+esc(verifLine(l.key))+'</p>';
   side.innerHTML='<div class="hs-head"><span class="hs-icon">'+(s.icon||'')+'</span><div><b class="hs-name">'+esc(s.name)+'</b><small>'+(n===1?'درس واحد':n===2?'درسين':AR(n)+(n<=10?' دروس':' درسًا'))+'</small></div></div>'+
     '<div class="hs-pos"><p>الدرس <strong>'+AR(pos)+'</strong> من '+AR(n)+'</p></div>'+state;
 }
