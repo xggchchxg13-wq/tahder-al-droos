@@ -761,9 +761,32 @@ function lessonsIn(s,gid){return s.lessons.filter(function(l){var g=l.group_id&&
 function flatOf(s){var out=[];(function walk(pid){kidsOf(s,pid).forEach(function(g){out=out.concat(lessonsIn(s,g.id));walk(g.id)})})(null);return out.concat(lessonsIn(s,null))}
 function countIn(s,g){var n=lessonsIn(s,g.id).length;kidsOf(s,g.id).forEach(function(k){n+=countIn(s,k)});return n}
 function modal(html,bind){var sc=document.createElement('div');sc.className='scrim';sc.innerHTML='<div class="sheet">'+html+'</div>';document.body.appendChild(sc);sc.onclick=function(e){if(e.target===sc)sc.remove()};sc.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(){sc.remove()}});bind&&bind(sc);return sc}
-function askName(title,val){return new Promise(function(res){var sc=modal('<h3>'+esc(title)+'</h3><input class="field" id="mName" maxlength="80" value="'+esc(val||'')+'" placeholder="اسم المجموعة"><div class="row-b"><button class="btn-p" id="mOk">حفظ</button><button class="btn-s" data-x>إلغاء</button></div>',function(sc){var i=sc.querySelector('#mName');setTimeout(function(){i.focus()},50);function ok(){var v=i.value.trim();if(!v)return;sc.remove();res(v)}sc.querySelector('#mOk').onclick=ok;i.onkeydown=function(e){if(e.key==='Enter')ok()}});var _r=sc.remove.bind(sc);new MutationObserver(function(m,o){if(!document.body.contains(sc)){o.disconnect();res(null)}}).observe(document.body,{childList:true})})}
+function askName(title,val){return new Promise(function(res){var sc=modal('<h3>'+esc(title)+'</h3><input class="field" id="mName" maxlength="150" value="'+esc(val||'')+'" placeholder="اسم المجموعة"><div class="row-b"><button class="btn-p" id="mOk">حفظ</button><button class="btn-s" data-x>إلغاء</button></div>',function(sc){var i=sc.querySelector('#mName');setTimeout(function(){i.focus()},50);function ok(){var v=i.value.trim();if(!v)return;sc.remove();res(v)}sc.querySelector('#mOk').onclick=ok;i.onkeydown=function(e){if(e.key==='Enter')ok()}});var _r=sc.remove.bind(sc);new MutationObserver(function(m,o){if(!document.body.contains(sc)){o.disconnect();res(null)}}).observe(document.body,{childList:true})})}
 function askConfirm(title,txt){return new Promise(function(res){var done=false;modal('<h3>'+esc(title)+'</h3><p style="margin:0 0 .4rem;color:var(--ink-2);line-height:1.8">'+esc(txt)+'</p><div class="row-b"><button class="btn-p" id="mOk" style="background:#FF453A">تأكيد</button><button class="btn-s" data-x>إلغاء</button></div>',function(sc){sc.querySelector('#mOk').onclick=function(){done=true;sc.remove();res(true)};new MutationObserver(function(m,o){if(!document.body.contains(sc)){o.disconnect();if(!done)res(false)}}).observe(document.body,{childList:true})})})}
 function askPick(title,opts,cur){return new Promise(function(res){var done=false;modal('<h3>'+esc(title)+'</h3><div class="pick">'+opts.map(function(o,i){return '<button data-i="'+i+'"'+(o.id===cur?' class="cur"':'')+'>'+o.label+'</button>'}).join('')+'</div><div class="row-b"><button class="btn-s" data-x>إلغاء</button></div>',function(sc){sc.querySelectorAll('.pick button').forEach(function(b){b.onclick=function(){done=true;var o=opts[+b.dataset.i];sc.remove();res(o)}});new MutationObserver(function(m,o){if(!document.body.contains(sc)){o.disconnect();if(!done)res(null)}}).observe(document.body,{childList:true})})})}
+/* ---------- renaming (admin) ---------- */
+// The lesson page shows its own copy of these names inside doc, so keep it in step.
+function retitleDoc(doc,sel,from,to,whole){
+  var re=new RegExp('(<'+sel+'[^>]*>)([\\s\\S]*?)(<\\/'+sel.split(/[ \[]/)[0]+'>)');
+  return doc.replace(re,function(m,a,text,z){
+    if(text.indexOf(esc(from))>=0)return a+text.split(esc(from)).join(esc(to))+z;
+    return whole?a+esc(to)+z:m});
+}
+async function renameLesson(key){
+  var l=BYKEY[key],n=await askName('عنوان الدرس',l.title);if(!n||n===l.title)return;
+  var r=await sb.from('lessons').select('doc').eq('key',key).single();if(r.error){toast(errMsg(r.error));return}
+  var u=await sb.from('lessons').update({title:n,doc:retitleDoc(r.data.doc,'h1',l.title,n,true)}).eq('key',key);if(u.error){toast(errMsg(u.error));return}
+  delete docCache[key];await refreshSeries(l.series_id);toast('اتغيّر عنوان الدرس.');
+}
+async function renameSeries(id){
+  var s=SERIES.filter(function(x){return x.id===id})[0],n=await askName('اسم السلسلة',s.name);if(!n||n===s.name)return;
+  var u=await sb.from('series').update({name:n}).eq('id',id);if(u.error){toast(errMsg(u.error));return}
+  var from=s.name.replace(/^سلسلة\s+/,''),to=n.replace(/^سلسلة\s+/,'');
+  var r=await sb.from('lessons').select('key,doc').eq('series_id',id);
+  for(var i=0;r.data&&i<r.data.length;i++){var x=r.data[i],d=retitleDoc(x.doc,'span class="hero-kicker"',from,to,false);
+    if(d!==x.doc){await sb.from('lessons').update({doc:d}).eq('key',x.key);delete docCache[x.key]}}
+  await loadCatalog();toast('اتغيّر اسم السلسلة.');
+}
 async function refreshSeries(sid){await loadCatalog();var s=SERIES.filter(function(x){return x.id===sid})[0];if(s){var y=scrollY;renderSeries(s);scrollTo(0,y);drawCrumbs()}}
 var VIS_OPTS=[['inherit','زي اللي فوقه (الفولدر أو السلسلة)'],['all','الكل'],['members','المستخدمين'],['restricted','ناس معينة']];
 async function visSheet(kind,id){
@@ -808,7 +831,7 @@ function renderHome(){
   function tile(s){
     return '<a href="#s/'+s.id+'" class="tile press" style="--a:'+s.color+';--ad:'+s.color_dark+'">'+
       '<div class="tile-glyph">'+(s.icon||'')+'</div><h3>'+esc(s.name)+(s.visibility!=='all'&&ME.role==='admin'?LOCK:'')+'</h3><p>'+esc(s.descr||'')+'</p>'+(function(){var t=kidsOf(s,null);return t.length?'<div class="gchips">'+t.map(function(g){return '<span class="gchip" data-go="#s/'+s.id+'/'+g.id+'">'+esc(g.name)+'<b>'+AR(countIn(s,g))+'</b></span>'}).join('')+'</div>':''})()+vchipsHtml(vcounts(s.lessons))+
-      (ed?'<button class="smv" data-smv="'+s.id+'">نقل</button>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'<div class="tile-foot"><span>'+lessonsWord(s.lessons.length)+'</span>'+ARROW+'</div></a>'}
+      (ed?'<button class="smv" data-sren="'+s.id+'">تسمية</button><button class="smv" data-smv="'+s.id+'">نقل</button>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'<div class="tile-foot"><span>'+lessonsWord(s.lessons.length)+'</span>'+ARROW+'</div></a>'}
   function cid(s){return s.collection_id&&COLLS.some(function(c){return c.id===s.collection_id})?s.collection_id:null}
   var out='',cs=COLLS.slice().sort(function(x,y){return x.ord-y.ord});
   cs.forEach(function(c,i){var ss=SERIES.filter(function(s){return cid(s)===c.id});if(!ss.length&&!ed)return;
@@ -844,7 +867,7 @@ function renderSeries(s){
   var eb=$('#sEdit');eb.hidden=true;eb.classList.toggle('on',!!ed);eb.textContent=ed?'تم':'تنظيم';
   var CAR='<svg class="car" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   var FOLD='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>';
-  function row(l,pos,cnt,list){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(pos)+'</span><span class="row-t"><b>'+esc(l.title)+(admin&&(l.visibility==='restricted'||l.visibility==='members')?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+vstatusLabel(reviewStatus(l))+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(pos)+' من '+AR(cnt)+'</small></span>'+chev+'</a>'+(ed?'<span class="lbar">'+(pos>1?'<button data-lup="'+l.key+'">↑</button>':'')+(pos<cnt?'<button data-ldn="'+l.key+'">↓</button>':'')+'<button data-mv="'+l.key+'">نقل</button><button data-lvis="'+l.key+'">الظهور</button></span>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'</li>'}
+  function row(l,pos,cnt,list){return '<li'+(ed?' class="ed"':'')+'><a class="row press" href="#l/'+l.key+'"><span class="num">'+AR(pos)+'</span><span class="row-t"><b>'+esc(l.title)+(admin&&(l.visibility==='restricted'||l.visibility==='members')?LOCK:'')+(admin&&l.verified!==undefined?'<span class="vbadge'+(l.verified?'':' no')+'" title="'+vstatusLabel(reviewStatus(l))+'">'+(l.verified?'✓':'•')+'</span>':'')+'</b><small>الدرس '+AR(pos)+' من '+AR(cnt)+'</small></span>'+chev+'</a>'+(ed?'<span class="lbar">'+(pos>1?'<button data-lup="'+l.key+'">↑</button>':'')+(pos<cnt?'<button data-ldn="'+l.key+'">↓</button>':'')+'<button data-lren="'+l.key+'">تسمية</button><button data-mv="'+l.key+'">نقل</button><button data-lvis="'+l.key+'">الظهور</button></span>'+'<button class="dots" data-dots aria-label="خيارات"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>':'')+'</li>'}
   function rows(ls){return ls.map(function(l,i){return row(l,i+1,ls.length,ls)}).join('')}
   function grp(g,depth){var ks=kidsOf(s,g.id),ls=lessonsIn(s,g.id),sib=kidsOf(s,g.parent_id),n=countIn(s,g);
     return '<li class="gli'+(OPEN_G[g.id]?'':' closed')+'" id="g-'+g.id+'"><div class="row grow press" data-tg="'+g.id+'" role="button" tabindex="0"><span class="num gnum">'+FOLD+'</span><span class="row-t"><b>'+esc(g.name)+(ed&&(g.visibility==='restricted'||g.visibility==='members')?LOCK:'')+'</b><small>'+AR(n)+' '+(n===1?'درس':'دروس')+'</small></span>'+CAR+'</div>'+
@@ -1233,6 +1256,7 @@ $('#grid').addEventListener('click',async function(e){
   var t=e.target,b;
    if(t.closest('[data-series-add]')){e.preventDefault();e.stopPropagation();await createSeries();return}
   if((b=t.closest('[data-go]'))){e.preventDefault();e.stopPropagation();location.hash=b.dataset.go;return}
+  if((b=t.closest('[data-sren]'))){e.preventDefault();e.stopPropagation();await renameSeries(b.dataset.sren);return}
   if((b=t.closest('[data-smv]'))){e.preventDefault();e.stopPropagation();var s=SERIES.filter(function(x){return x.id===b.dataset.smv})[0];
     var opts=[{id:null,label:'بدون مجموعة'}].concat(COLLS.slice().sort(function(x,y){return x.ord-y.ord}).map(function(c){return {id:c.id,label:esc(c.name)}}),[{id:'__new',label:'+ مجموعة جديدة…'}]);
     var o=await askPick('انقل «'+s.name+'» إلى',opts,s.collection_id||null);if(!o)return;var cid=o.id;
@@ -1267,6 +1291,7 @@ $('#series').addEventListener('click',async function(e){
       toast('اتنقل الدرس لسلسلة «'+dest.name+'».');
     }
     await refreshSeries(sid);return}
+  if((b=t.closest('[data-lren]'))){e.preventDefault();e.stopPropagation();await renameLesson(b.dataset.lren);return}
   if((b=t.closest('[data-lvis]'))){e.preventDefault();e.stopPropagation();await visSheet('lesson',b.dataset.lvis);return}
   if((b=t.closest('[data-gvis]'))){e.stopPropagation();await visSheet('group',b.dataset.gvis);return}
   if((b=t.closest('[data-gmv]'))){e.stopPropagation();await moveFolder(b.dataset.gmv,sid);return}
