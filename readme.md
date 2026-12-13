@@ -32,3 +32,7 @@ Use the prompt in [`MERGE-LESSON-PROMPT.md`](MERGE-LESSON-PROMPT.md).
 ## Transcribing lessons in Google AI Studio
 
 Use the prompt in [`AI-STUDIO-PROMPT.md`](AI-STUDIO-PROMPT.md).
+
+## Preparing a new lesson from sources
+
+Use the prompt in [`NEW-LESSON-PROMPT.md`](NEW-LESSON-PROMPT.md).
