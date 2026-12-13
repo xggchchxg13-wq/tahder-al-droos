@@ -24,3 +24,7 @@ Admins can create a complete series from the home page with a name, description,
 Signed-in users can send feedback about content errors, loading or display problems, usability, or other issues. Users with the `reader` permission (and higher roles) can also flag a lesson that needs revising; `guest` accounts cannot use that lesson action. Moderators (`editor`) and admins can review submissions in the **البلاغات والملاحظات** area of the admin portal and update their status. Editors are limited to that area.
 
 Before enabling these features, run [`feedback-and-revision.sql`](feedback-and-revision.sql) once in the Supabase SQL Editor. It creates the submission tables and access rules. The app still opens directly from `index.html` without a local server; submitting or reviewing records requires the configured Supabase project.
+
+## Merging a new recording into a lesson
+
+Use the prompt in [`MERGE-LESSON-PROMPT.md`](MERGE-LESSON-PROMPT.md).
