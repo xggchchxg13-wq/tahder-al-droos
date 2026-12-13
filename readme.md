@@ -31,7 +31,8 @@ Before enabling these features, run [`sql/feedback-and-revision.sql`](sql/feedba
 | --- | --- |
 | تفريغ فيديوهات يوتيوب (Google AI Studio) | [`prompts/transcribe-youtube.md`](prompts/transcribe-youtube.md) |
 | تفريغ تسجيلات وملفات PDF (Google AI Studio) | [`prompts/transcribe-recordings.md`](prompts/transcribe-recordings.md) |
-| تحضير درس جديد من المصادر (Claude) | [`prompts/new-lesson.md`](prompts/new-lesson.md) |
+| كتابة درس جديد من المصادر | [`prompts/new-lesson.md`](prompts/new-lesson.md) |
+| نشر درس مكتوب على الموقع (Claude) | [`prompts/publish-lesson.md`](prompts/publish-lesson.md) |
 | دمج تسجيل جديد في درس موجود (Claude) | [`prompts/merge-lesson.md`](prompts/merge-lesson.md) |
 
 ## Repository layout
