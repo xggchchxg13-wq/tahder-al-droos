@@ -39,7 +39,9 @@
 ═══ الحفظ ═══
 1. أضف صف جديد في public.lessons:
    key = <series_id>-<idx>، series_id، idx، title، doc،
-   verified = false، verification_status = 'unverified'.
+   verified = false، verification_status = 'unverified'، visibility = 'restricted'.
+   (يعني الدرس ينزل ظاهر للأدمنز بس. ماتضيفش grants لحد. أنا هخليه للكل من
+   الموقع: تنظيم ← خيارات الدرس ← الظهور ← الكل.)
    ماتعدّلش أي درس تاني.
 2. اتأكد إن الوسوم مقفولة، و</main> موجودة، وكل آية تحتها تفسيرها.
 3. ماترفعش محتوى الدرس على GitHub.
