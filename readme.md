@@ -28,3 +28,7 @@ Before enabling these features, run [`feedback-and-revision.sql`](feedback-and-r
 ## Merging a new recording into a lesson
 
 Use the prompt in [`MERGE-LESSON-PROMPT.md`](MERGE-LESSON-PROMPT.md).
+
+## Transcribing lessons in Google AI Studio
+
+Use the prompt in [`AI-STUDIO-PROMPT.md`](AI-STUDIO-PROMPT.md).
